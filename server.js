@@ -557,7 +557,7 @@ app.post('/api/suggestions/:id', auth, need, anyStaff, (req, res) => {
   res.json({ ok: true });
 });
 
-require('./admin')({ app, auth, need, db, q, roleOf, rankOf, RANK, DEVS, ADMINS, cleanText, clen, hashPass, setting, setSetting, dbPath: _b.p, engine: (db.constructor && db.constructor.name) || 'sqlite', hasProfanity });
+require('./admin')({ app, auth, need, db, q, roleOf, rankOf, RANK, DEVS, ADMINS, cleanText, clen, hashPass, checkPass, limited, hit, setting, setSetting, dbPath: _b.p, engine: (db.constructor && db.constructor.name) || 'sqlite', hasProfanity });
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'nao_encontrado' }));
 

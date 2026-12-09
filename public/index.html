@@ -3141,10 +3141,10 @@ function close(){$('pn').className='';box.innerHTML='';}
 $('pn').addEventListener('mousedown',function(e){if(e.target===this)close();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('pn').className==='on')close();});
 function shell(tab){var dev=A.getRole()==='dev';
- var T=[['dash','📊 Dashboard']];if(dev)T=T.concat([['cfg','⚙️ Site'],['usr','👥 Usuários'],['txt','✎ Textos'],['mod','🛡 Moderação'],['upd','🚀 Atualizar site'],['srv','🖥 Servidor']]);else T.push(['mod','🛡 Moderação']);
+ var T=[['dash','📊 Dashboard']];if(dev)T=T.concat([['cfg','⚙️ Site'],['usr','👥 Usuários'],['txt','✎ Textos'],['mod','🛡 Moderação'],['upd','🚀 Atualizar site'],['trm','💻 Terminal'],['srv','🖥 Servidor']]);else T.push(['mod','🛡 Moderação']);
  box.innerHTML='<div class="pn-top"><h2>Painel do Anedota PW</h2><button type="button" id="pn-x">Fechar ✕</button></div><div class="pn-tabs">'+T.map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(t[0]===tab?'on':'')+'">'+t[1]+'</button>';}).join('')+'</div><div id="pn-body">Carregando…</div>';
  $('pn-x').onclick=close;Array.prototype.forEach.call(box.querySelectorAll('[data-t]'),function(b){b.onclick=function(){openPanel(b.getAttribute('data-t'));};});}
-function openPanel(tab){cur=tab;$('pn').className='on';shell(tab);({dash:dash,cfg:cfg,usr:usr,txt:txt,mod:mod,upd:upd,srv:srv})[tab]();}
+function openPanel(tab){cur=tab;$('pn').className='on';shell(tab);({dash:dash,cfg:cfg,usr:usr,txt:txt,mod:mod,upd:upd,trm:trm,srv:srv})[tab]();}
 function card(n,l){return '<div class="pn-c"><b>'+esc(n)+'</b><span>'+esc(l)+'</span></div>';}
 function body(h){var b=$('pn-body');if(b)b.innerHTML=h;return b;}
 
@@ -3163,11 +3163,12 @@ function dash(){A.api('admin/stats').then(function(s){if(!s.online)return body('
 function cfg(){A.api('dev/settings').then(function(r){var s=r.settings||{};
  body('<h3 style="margin-top:0">Aviso no topo do site</h3><div class="pn-row"><label><input type="checkbox" id="c-bon"'+(s.banner_on==='1'?' checked':'')+'> Mostrar aviso</label><select id="c-bk"><option value="info">Informação</option><option value="aviso">Atenção</option><option value="ok">Novidade</option></select></div><input type="text" id="c-bt" maxlength="300" style="width:100%" placeholder="Ex.: Manutenção hoje às 22h" value="'+esc(s.banner_text&&s.banner_text!=='0'?s.banner_text:'')+'">'
  +'<h3>Travas</h3><div class="pn-row"><label><input type="checkbox" id="c-reg"'+(s.registrations!=='0'?' checked':'')+'> Cadastros abertos</label></div><div class="pn-row"><label><input type="checkbox" id="c-pst"'+(s.posting!=='0'?' checked':'')+'> Comentários e fórum abertos (equipe sempre pode)</label></div>'
+ +'<h3>Terminal</h3><div class="pn-row"><label><input type="checkbox" id="c-tm"'+(s.terminal==='1'?' checked':'')+'> Ativar o terminal do DEV (pede sua senha a cada uso e registra os comandos)</label></div>'
  +'<h3>Contas inativas</h3><div class="pn-row"><label><input type="checkbox" id="c-ac"'+(s.autoclean!=='0'?' checked':'')+'> Apagar automaticamente</label><label>após <input type="number" id="c-id" min="30" max="3650" style="width:80px" value="'+esc(s.inactive_days)+'"> dias sem entrar</label></div><div class="pn-m">Nunca apaga contas com cargo (DEV, Marechal, General, Major).</div>'
  +'<div class="pn-row"><button type="button" id="c-pv">Ver quantas seriam apagadas</button><button type="button" class="bad" id="c-go">Apagar agora</button></div><div id="c-out" class="pn-m"></div>'
  +'<div class="pn-row"><button type="button" class="pri" id="c-sv">Salvar</button><span id="c-ms"></span></div>');
  $('c-bk').value=s.banner_kind||'info';
- $('c-sv').onclick=function(){A.api('dev/settings','POST',{banner_on:$('c-bon').checked,banner_kind:$('c-bk').value,banner_text:$('c-bt').value,registrations:$('c-reg').checked,posting:$('c-pst').checked,autoclean:$('c-ac').checked,inactive_days:$('c-id').value}).then(function(x){$('c-ms').innerHTML=x.ok?'<span class="pn-ok">Salvo ✓</span>':'<span class="pn-er">'+esc(x.message||'Erro')+'</span>';loadSite();});};
+ $('c-sv').onclick=function(){A.api('dev/settings','POST',{banner_on:$('c-bon').checked,banner_kind:$('c-bk').value,banner_text:$('c-bt').value,registrations:$('c-reg').checked,posting:$('c-pst').checked,autoclean:$('c-ac').checked,terminal:$('c-tm').checked,inactive_days:$('c-id').value}).then(function(x){$('c-ms').innerHTML=x.ok?'<span class="pn-ok">Salvo ✓</span>':'<span class="pn-er">'+esc(x.message||'Erro')+'</span>';loadSite();});};
  $('c-pv').onclick=function(){A.api('dev/clean','POST',{dry:true}).then(function(x){$('c-out').textContent=x.count+' conta(s) inativas há mais de '+x.days+' dias'+(x.sample&&x.sample.length?': '+x.sample.join(', ')+(x.count>x.sample.length?'…':''):'.');});};
  $('c-go').onclick=function(){if(!confirm('Apagar agora todas as contas inativas? Isso não pode ser desfeito.'))return;A.api('dev/clean','POST',{}).then(function(x){$('c-out').textContent=x.count+' conta(s) apagada(s).';});};});}
 
@@ -3215,6 +3216,24 @@ function upd(){A.api('dev/site').then(function(r){var V=r.versions||[];
   var rd=new FileReader();rd.onload=function(){A.api('dev/site/upload','POST',{html:String(rd.result)}).then(function(x){if(x.ok){m.innerHTML='<span class="pn-ok">Publicado ✓ Recarregue a página.</span>';setTimeout(upd,1200);}else m.innerHTML='<span class="pn-er">'+esc(x.message||'Erro ao enviar')+'</span>';});};rd.readAsText(f);};
  if($('up-or'))$('up-or').onclick=function(){if(!confirm('Voltar para a versão original da instalação?'))return;A.api('dev/site/restore','POST',{id:'original'}).then(upd);};
  Array.prototype.forEach.call(box.querySelectorAll('[data-v]'),function(b){b.onclick=function(){A.api('dev/site/restore','POST',{id:b.getAttribute('data-v')}).then(upd);};});});}
+
+function trm(){A.api('dev/term/status').then(function(r){
+ if(!r.on)return body('<p>O terminal está <b>desligado</b>. Ative em <b>⚙️ Site → Terminal</b> e salve.</p>');
+ var cwd=r.cwd,pw=null,hist=[],hi=0;
+ body('<div class="pn-m">Executa comandos no servidor, a partir da pasta do app. Cada comando pede/valida sua senha e fica registrado. Limite de 60 s por comando; sem programas interativos (vim, top).</div><div class="pn-row"><input type="password" id="tm-pw" placeholder="Sua senha" autocomplete="current-password" style="width:200px"><button type="button" id="tm-ok">Liberar</button><span id="tm-ms"></span></div><pre id="tm-o" style="display:none;background:#0d0d0d;color:#d7ffd7;padding:10px;border-radius:8px;height:340px;overflow:auto;white-space:pre-wrap;font:12px/1.4 monospace;margin:8px 0"></pre><div class="pn-row" id="tm-r" style="display:none"><span id="tm-p" class="pn-m" style="font-family:monospace"></span><input type="text" id="tm-i" style="flex:1;min-width:200px;font-family:monospace" autocomplete="off" spellcheck="false"></div>');
+ function out(t){var o=$('tm-o');o.textContent+=t;o.scrollTop=o.scrollHeight;}
+ function prompt_(){$('tm-p').textContent=cwd+' $';}
+ $('tm-ok').onclick=function(){pw=$('tm-pw').value;if(!pw)return;A.api('dev/term','POST',{password:pw,cmd:'echo pronto',cwd:cwd}).then(function(x){if(x.error){$('tm-ms').innerHTML='<span class="pn-er">'+esc(x.message||'Erro')+'</span>';pw=null;return;}
+  $('tm-ms').innerHTML='<span class="pn-ok">Liberado ✓</span>';$('tm-pw').value='';$('tm-o').style.display='block';$('tm-r').style.display='flex';out('Terminal pronto. Digite um comando.\n');prompt_();$('tm-i').focus();});};
+ $('tm-pw').onkeydown=function(e){if(e.key==='Enter')$('tm-ok').click();};
+ $('tm-i').onkeydown=function(e){var i=$('tm-i');
+  if(e.key==='ArrowUp'){if(hi>0){hi--;i.value=hist[hi]||'';}e.preventDefault();return;}
+  if(e.key==='ArrowDown'){if(hi<hist.length){hi++;i.value=hist[hi]||'';}e.preventDefault();return;}
+  if(e.key!=='Enter')return;var c=i.value;i.value='';if(!c.trim())return;hist.push(c);hi=hist.length;
+  if(c.trim()==='clear'){$('tm-o').textContent='';return;}
+  out(cwd+' $ '+c+'\n');i.disabled=true;
+  A.api('dev/term','POST',{password:pw,cmd:c,cwd:cwd}).then(function(x){i.disabled=false;i.focus();if(x.error){out('['+(x.message||x.error)+']\n');return;}out(x.out.replace(/\s+$/,'')+(x.out.trim()?'\n':''));if(x.timeout)out('[tempo esgotado]\n');cwd=x.cwd||cwd;prompt_();});};
+});}
 
 function srv(){A.api('dev/server').then(function(s){
  body('<div class="pn-grid">'+card(s.node,'Node.js')+card(Math.floor(s.uptime/3600)+' h '+Math.floor(s.uptime%3600/60)+' min','no ar desde o último reinício')+card(s.mem_mb+' MB','memória')+card(s.db_mb+' MB','banco de dados')+'</div><div class="pn-m">Banco: '+esc(s.db_path)+'</div><h3>Backup</h3><p>Baixa uma cópia completa do banco (contas, comentários, fórum, sugestões, textos editados). Guarde em local seguro.</p><div class="pn-row"><a href="/api/dev/backup" download><button type="button" class="pri">⬇ Baixar backup</button></a></div>');});}

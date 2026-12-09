@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 
 module.exports = function (c) {
-  const { app, auth, need, db, q, roleOf, rankOf, RANK, DEVS, ADMINS, cleanText, clen, hashPass, setting, setSetting, dbPath, engine, hasProfanity } = c;
+  const { app, auth, need, db, q, roleOf, rankOf, RANK, DEVS, ADMINS, cleanText, clen, hashPass, checkPass, limited, hit, setting, setSetting, dbPath, engine, hasProfanity } = c;
   const DAY = 86400e3;
   const J = (res, o) => res.json(o);
   const dayKey = (t) => new Date((t || Date.now()) - 3 * 3600e3).toISOString().slice(0, 10); // dia em horário de Brasília
@@ -131,6 +131,7 @@ CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, 
     registrations: (v) => (v ? '1' : '0'),
     posting: (v) => (v ? '1' : '0'),
     autoclean: (v) => (v ? '1' : '0'),
+    terminal: (v) => (v ? '1' : '0'),
     inactive_days: (v) => String(Math.min(3650, Math.max(30, parseInt(v, 10) || 90)))
   };
   app.get('/api/dev/settings', auth, need, dev, (req, res) => {
@@ -252,4 +253,32 @@ CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, 
       res.json({ ok: true });
     } catch (e) { console.error('restore site:', e.message); res.status(500).json({ error: 'erro' }); }
   });
+
+  // ---------- terminal (somente DEV, desligado por padrão) ----------
+  db.exec('CREATE TABLE IF NOT EXISTS term_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, cmd TEXT NOT NULL, at INTEGER NOT NULL)');
+  const { exec } = require('child_process');
+  const APP_DIR = path.resolve(__dirname);
+  app.get('/api/dev/term/status', auth, need, dev, (req, res) => res.json({ on: setting('terminal', '0') === '1', cwd: APP_DIR }));
+  app.post('/api/dev/term', auth, need, dev, async (req, res) => {
+    if (setting('terminal', '0') !== '1') return res.status(403).json({ error: 'desligado', message: 'O terminal está desligado. Ative em “Site”.' });
+    const b = req.body || {};
+    const k = 'term:' + req.user.id;
+    if (limited(k, 10, 600e3)) return res.status(429).json({ error: 'muitas_tentativas', message: 'Muitas tentativas. Aguarde alguns minutos.' });
+    if (typeof b.password !== 'string' || !(await checkPass(b.password, req.user.pass))) { hit(k); return res.status(403).json({ error: 'senha', message: 'Senha incorreta.' }); }
+    const cmd = typeof b.cmd === 'string' ? b.cmd.slice(0, 4000) : '';
+    if (!cmd.trim()) return res.json({ out: '', cwd: b.cwd || APP_DIR, code: 0 });
+    const cwd = typeof b.cwd === 'string' && b.cwd.startsWith('/') && b.cwd.length < 500 && !/[\n\r\0]/.test(b.cwd) ? b.cwd : APP_DIR;
+    try { db.prepare('INSERT INTO term_log (user_id, cmd, at) VALUES (?,?,?)').run(req.user.id, cmd, Date.now()); } catch (e) { /* ignore */ }
+    const wrapped = 'cd "$APW_CWD" 2>/dev/null || cd "$HOME"; ' + cmd + '\n__rc=$?; echo; echo "__APW_PWD__$(pwd)"; exit $__rc';
+    const shell = fs.existsSync('/bin/bash') ? '/bin/bash' : '/bin/sh';
+    exec(wrapped, { shell, cwd: APP_DIR, env: Object.assign({}, process.env, { APW_CWD: cwd, TERM: 'dumb' }), timeout: 60e3, maxBuffer: 2 * 1024 * 1024 }, (err, stdout, stderr) => {
+      let out = String(stdout || ''); let ncwd = cwd;
+      const m = /\n?__APW_PWD__(.*)\s*$/.exec(out);
+      if (m) { ncwd = m[1].trim() || cwd; out = out.slice(0, m.index); }
+      out = (out + (stderr ? (out && !out.endsWith('\n') ? '\n' : '') + stderr : '')).slice(-200000);
+      const code = err ? (typeof err.code === 'number' ? err.code : (err.killed ? 124 : 1)) : 0;
+      res.json({ out, cwd: ncwd, code, timeout: !!(err && err.killed) });
+    });
+  });
+  app.get('/api/dev/term/log', auth, need, dev, (req, res) => res.json({ log: db.prepare('SELECT cmd, at FROM term_log ORDER BY id DESC LIMIT 50').all() }));
 };
