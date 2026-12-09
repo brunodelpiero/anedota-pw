@@ -2679,8 +2679,11 @@ jump.addEventListener('change',function(){
   render();el.open=true;el.scrollIntoView({block:'start'});
   jump.value='';
 });
+function apwLocked(){var A=window.anedotaAuth;return !!(A&&A.isReady&&A.isReady()&&A.hasServer()&&!A.getUser());}
+function apwWall(target){var A=window.anedotaAuth;A.wall(function(){showTab(target);try{history.replaceState(null,'','#'+target);}catch(e){}});}
 function showTab(name){
   var full=String(name||'');name=full.split('/')[0];
+  if(name!=='inicio'&&apwLocked()&&(['anedotas','titulos','runas','reino','armas','armaduras','acessorios','forum','baus','mapa'].indexOf(name)>=0)){var tg=full;apwWall(tg);name='inicio';full='inicio';try{history.replaceState(null,'','#inicio');}catch(e){}}
   if(name!=='anedotas'&&name!=='titulos'&&name!=='runas'&&name!=='reino'&&['armas','armaduras','acessorios','forum','baus'].indexOf(name)<0&&name!=='mapa'){name='inicio';full='inicio';}
   document.getElementById('tab-reino').hidden=name!=='reino';
   ['armas','armaduras','acessorios','forum','baus'].forEach(function(k){document.getElementById('tab-'+k).hidden=name!==k;});
@@ -2698,6 +2701,8 @@ document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener
 });});
 window.addEventListener('hashchange',function(){showTab(location.hash.slice(1));});
 showTab(location.hash.slice(1));
+window.addEventListener('load',function(){if(!window.anedotaAuth)return;window.anedotaAuth.ready.then(function(){var h=location.hash.slice(1).split('/')[0];if(h&&h!=='inicio'&&apwLocked())showTab(location.hash.slice(1));});});
+document.addEventListener('click',function(e){if(!apwLocked())return;var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href').length>1&&!e.target.closest('#au-bk')){var h=a.getAttribute('href').slice(1);if(h!=='inicio'){e.preventDefault();e.stopPropagation();apwWall('inicio');}}},true);
 
 (function(){var b=document.getElementById('menu-btn'),k=document.getElementById('sb-bk');
 function set(o){document.body.classList.toggle('sb-open',o);b.setAttribute('aria-expanded',String(o));}
@@ -2871,7 +2876,7 @@ function staffPanel(){api('staff').then(function(r){
  document.getElementById('au-f').onsubmit=function(ev){ev.preventDefault();var er=document.getElementById('au-e');er.className='au-err';er.textContent='';api('staff','POST',{username:document.getElementById('st-u').value.trim(),role:document.getElementById('st-r').value}).then(function(x){if(x.ok)staffPanel();else er.textContent=x.message||'Não foi possível dar o cargo.';});};
 });}
 // início: só aparece se houver servidor com /api
-var gateRes;var ready=new Promise(function(r){gateRes=r;});window.anedotaAuth={open:open,close:close,badge:badge,getRole:function(){return role;},api:api,getUser:function(){return user;},hasServer:function(){return hasServer;},login:function(cb){onLogged=cb||null;form('login');},ready:null,gate:function(cb){ready.then(function(){if(!hasServer||user)cb();else{onLogged=cb;form('login');}});}};
+var isRdy=false;var gateRes;var ready=new Promise(function(r){gateRes=function(){isRdy=true;r();};});window.anedotaAuth={open:open,close:close,badge:badge,getRole:function(){return role;},api:api,getUser:function(){return user;},hasServer:function(){return hasServer;},login:function(cb){onLogged=cb||null;form('login');},ready:null,isReady:function(){return isRdy;},wall:function(cb){onLogged=cb||null;form('register');},gate:function(cb){ready.then(function(){if(!hasServer||user)cb();else{onLogged=cb;form('login');}});}};
 window.anedotaAuth.ready=ready;
 render();
 if(!/^https?:$/.test(location.protocol)){gateRes();return;}
