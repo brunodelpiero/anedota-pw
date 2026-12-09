@@ -3141,10 +3141,10 @@ function close(){$('pn').className='';box.innerHTML='';}
 $('pn').addEventListener('mousedown',function(e){if(e.target===this)close();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('pn').className==='on')close();});
 function shell(tab){var dev=A.getRole()==='dev';
- var T=[['dash','📊 Dashboard']];if(dev)T=T.concat([['cfg','⚙️ Site'],['usr','👥 Usuários'],['txt','✎ Textos'],['mod','🛡 Moderação'],['srv','🖥 Servidor']]);else T.push(['mod','🛡 Moderação']);
+ var T=[['dash','📊 Dashboard']];if(dev)T=T.concat([['cfg','⚙️ Site'],['usr','👥 Usuários'],['txt','✎ Textos'],['mod','🛡 Moderação'],['upd','🚀 Atualizar site'],['srv','🖥 Servidor']]);else T.push(['mod','🛡 Moderação']);
  box.innerHTML='<div class="pn-top"><h2>Painel do Anedota PW</h2><button type="button" id="pn-x">Fechar ✕</button></div><div class="pn-tabs">'+T.map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(t[0]===tab?'on':'')+'">'+t[1]+'</button>';}).join('')+'</div><div id="pn-body">Carregando…</div>';
  $('pn-x').onclick=close;Array.prototype.forEach.call(box.querySelectorAll('[data-t]'),function(b){b.onclick=function(){openPanel(b.getAttribute('data-t'));};});}
-function openPanel(tab){cur=tab;$('pn').className='on';shell(tab);({dash:dash,cfg:cfg,usr:usr,txt:txt,mod:mod,srv:srv})[tab]();}
+function openPanel(tab){cur=tab;$('pn').className='on';shell(tab);({dash:dash,cfg:cfg,usr:usr,txt:txt,mod:mod,upd:upd,srv:srv})[tab]();}
 function card(n,l){return '<div class="pn-c"><b>'+esc(n)+'</b><span>'+esc(l)+'</span></div>';}
 function body(h){var b=$('pn-body');if(b)b.innerHTML=h;return b;}
 
@@ -3203,6 +3203,18 @@ document.addEventListener('click',function(e){if(!editing)return;var t=target(e)
 
 function mod(){A.api('dev/recent').then(function(r){if(!r.comments)return body('<p class="pn-er">'+esc(r.message||'Sem permissão.')+'</p>');
  body('<h3 style="margin-top:0">Últimos tópicos</h3><table>'+r.topics.map(function(t){return '<tr><td>'+esc(t.title)+'</td><td>'+esc(t.display)+'</td><td class="pn-m">'+fmt(t.created_at)+'</td></tr>';}).join('')+'</table><h3>Últimos comentários</h3><table>'+r.comments.map(function(c){return '<tr><td>'+esc(c.text.slice(0,140))+'</td><td>'+esc(c.display)+'</td><td class="pn-m">'+esc(c.page)+' · '+fmt(c.created_at)+'</td></tr>';}).join('')+'</table><div class="pn-m">Para apagar ou editar, use os botões em cada comentário/tópico na própria página.</div>');});}
+
+function upd(){A.api('dev/site').then(function(r){var V=r.versions||[];
+ body('<p>Envie o <b>index.html</b> novo do site e ele entra no ar na hora. As últimas versões ficam guardadas, e dá para voltar a qualquer uma. Mudanças no servidor (login, painel) não entram por aqui.</p>'
+ +'<div class="pn-m">Versão no ar: <b>'+(r.custom?('enviada em '+fmt(Number(r.active)||0)):'a original da instalação')+'</b></div>'
+ +'<div class="pn-row"><input type="file" id="up-f" accept=".html,text/html"><button type="button" class="pri" id="up-go">Enviar e publicar</button><span id="up-m"></span></div>'
+ +'<div class="pn-row"><a href="/api/dev/site/current" download="index.html"><button type="button">⬇ Baixar a versão atual</button></a>'+(r.custom?'<button type="button" class="bad" id="up-or">Voltar ao original</button>':'')+'</div>'
+ +'<h3>Versões guardadas</h3>'+(V.length?'<table>'+V.map(function(v){return '<tr><td>'+fmt(v.at)+(v.id===r.active?' <b>(no ar)</b>':'')+'</td><td class="pn-m">'+(v.size/1048576).toFixed(2)+' MB</td><td>'+(v.id===r.active?'':'<button type="button" data-v="'+v.id+'">Voltar para esta</button>')+'</td></tr>';}).join('')+'</table>':'<div class="pn-m">Nenhuma ainda.</div>'));
+ $('up-go').onclick=function(){var f=$('up-f').files[0],m=$('up-m');if(!f){m.innerHTML='<span class="pn-er">Escolha um arquivo.</span>';return;}if(f.size>24*1048576){m.innerHTML='<span class="pn-er">Arquivo grande demais.</span>';return;}
+  if(!confirm('Publicar este arquivo agora para todos os visitantes?'))return;m.textContent='Enviando…';
+  var rd=new FileReader();rd.onload=function(){A.api('dev/site/upload','POST',{html:String(rd.result)}).then(function(x){if(x.ok){m.innerHTML='<span class="pn-ok">Publicado ✓ Recarregue a página.</span>';setTimeout(upd,1200);}else m.innerHTML='<span class="pn-er">'+esc(x.message||'Erro ao enviar')+'</span>';});};rd.readAsText(f);};
+ if($('up-or'))$('up-or').onclick=function(){if(!confirm('Voltar para a versão original da instalação?'))return;A.api('dev/site/restore','POST',{id:'original'}).then(upd);};
+ Array.prototype.forEach.call(box.querySelectorAll('[data-v]'),function(b){b.onclick=function(){A.api('dev/site/restore','POST',{id:b.getAttribute('data-v')}).then(upd);};});});}
 
 function srv(){A.api('dev/server').then(function(s){
  body('<div class="pn-grid">'+card(s.node,'Node.js')+card(Math.floor(s.uptime/3600)+' h '+Math.floor(s.uptime%3600/60)+' min','no ar desde o último reinício')+card(s.mem_mb+' MB','memória')+card(s.db_mb+' MB','banco de dados')+'</div><div class="pn-m">Banco: '+esc(s.db_path)+'</div><h3>Backup</h3><p>Baixa uma cópia completa do banco (contas, comentários, fórum, sugestões, textos editados). Guarde em local seguro.</p><div class="pn-row"><a href="/api/dev/backup" download><button type="button" class="pri">⬇ Baixar backup</button></a></div>');});}

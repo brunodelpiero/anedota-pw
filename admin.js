@@ -207,4 +207,49 @@ CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, 
       res.download(tmp, name, () => { fs.unlink(tmp, () => {}); });
     } catch (e) { console.error('backup:', e.message); res.status(500).json({ error: 'erro', message: 'Não foi possível gerar o backup.' }); }
   });
+
+  // ---------- atualização do site pelo painel (upload do index.html) ----------
+  const SITE_DIR = path.join(path.dirname(dbPath), 'site');
+  const CUR = path.join(SITE_DIR, 'current.html');
+  const KEEP = 6;
+  const vid_ = (f) => /^v-\d{10,14}\.html$/.test(f);
+  function listVersions() {
+    try { return fs.readdirSync(SITE_DIR).filter(vid_).sort().reverse().map((f) => { const st = fs.statSync(path.join(SITE_DIR, f)); return { id: f.slice(2, -5), size: st.size, at: st.mtimeMs }; }); } catch (e) { return []; }
+  }
+  function activeId() { try { return fs.readFileSync(path.join(SITE_DIR, 'active.txt'), 'utf8').trim(); } catch (e) { return ''; } }
+  app.get(['/', '/index.html'], (req, res, next) => {
+    if (!fs.existsSync(CUR)) return next();
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(CUR, (err) => { if (err && !res.headersSent) next(); });
+  });
+  app.get('/api/dev/site', auth, need, dev, (req, res) => res.json({ custom: fs.existsSync(CUR), active: activeId(), versions: listVersions() }));
+  app.get('/api/dev/site/current', auth, need, dev, (req, res) => {
+    const f = fs.existsSync(CUR) ? CUR : path.join(__dirname, 'public', 'index.html');
+    res.download(f, 'index.html');
+  });
+  app.post('/api/dev/site/upload', auth, need, dev, (req, res) => {
+    const h = (req.body || {}).html;
+    if (typeof h !== 'string' || h.length < 5000) return res.status(400).json({ error: 'dados_invalidos', message: 'Arquivo vazio ou pequeno demais.' });
+    if (!/<\/html>\s*$/i.test(h) || !h.includes('anedotaAuth') || !h.includes('/api/')) return res.status(400).json({ error: 'dados_invalidos', message: 'Este arquivo não parece ser o site do Anedota PW (faltam login/API). Nada foi alterado.' });
+    try {
+      fs.mkdirSync(SITE_DIR, { recursive: true });
+      const id = String(Date.now());
+      fs.writeFileSync(path.join(SITE_DIR, `v-${id}.html`), h);
+      fs.copyFileSync(path.join(SITE_DIR, `v-${id}.html`), CUR);
+      fs.writeFileSync(path.join(SITE_DIR, 'active.txt'), id);
+      listVersions().slice(KEEP).forEach((v) => { try { fs.unlinkSync(path.join(SITE_DIR, `v-${v.id}.html`)); } catch (e) { /* ignore */ } });
+      res.json({ ok: true, id, size: h.length });
+    } catch (e) { console.error('upload site:', e.message); res.status(500).json({ error: 'erro', message: 'Não foi possível salvar o arquivo.' }); }
+  });
+  app.post('/api/dev/site/restore', auth, need, dev, (req, res) => {
+    const id = String((req.body || {}).id || '');
+    try {
+      if (id === 'original') { try { fs.unlinkSync(CUR); } catch (e) { /* ignore */ } try { fs.unlinkSync(path.join(SITE_DIR, 'active.txt')); } catch (e) { /* ignore */ } return res.json({ ok: true }); }
+      if (!/^\d{10,14}$/.test(id)) return res.status(400).json({ error: 'dados_invalidos' });
+      const f = path.join(SITE_DIR, `v-${id}.html`);
+      if (!fs.existsSync(f)) return res.status(404).json({ error: 'nao_encontrado', message: 'Versão não encontrada.' });
+      fs.copyFileSync(f, CUR); fs.writeFileSync(path.join(SITE_DIR, 'active.txt'), id);
+      res.json({ ok: true });
+    } catch (e) { console.error('restore site:', e.message); res.status(500).json({ error: 'erro' }); }
+  });
 };

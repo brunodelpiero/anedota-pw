@@ -205,6 +205,7 @@ app.use((req, res, next) => {
   if (PROD) res.set('Strict-Transport-Security', 'max-age=31536000');
   next();
 });
+app.use('/api/dev/site', express.json({ limit: '25mb' }));
 app.use('/api', express.json({ limit: '256kb' }));
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
