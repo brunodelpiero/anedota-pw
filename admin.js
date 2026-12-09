@@ -1,0 +1,210 @@
+'use strict';
+// Painel DEV + dashboard + presença online + limpeza de contas inativas.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+module.exports = function (c) {
+  const { app, auth, need, db, q, roleOf, rankOf, RANK, DEVS, ADMINS, cleanText, clen, hashPass, setting, setSetting, dbPath, engine, hasProfanity } = c;
+  const DAY = 86400e3;
+  const J = (res, o) => res.json(o);
+  const dayKey = (t) => new Date((t || Date.now()) - 3 * 3600e3).toISOString().slice(0, 10); // dia em horário de Brasília
+
+  db.exec(`
+CREATE TABLE IF NOT EXISTS visitors (vid TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, hits INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS visitor_days (day TEXT NOT NULL, vid TEXT NOT NULL, PRIMARY KEY (day, vid));
+CREATE TABLE IF NOT EXISTS daily (day TEXT PRIMARY KEY, hits INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT);
+`);
+
+  const staff = (req, res, next) => (rankOf(req.user) > 0 ? next() : res.status(403).json({ error: 'proibido', message: 'Somente a equipe pode ver isto.' }));
+  const dev = (req, res, next) => (roleOf(req.user.username, req.user.role) === 'dev' ? next() : res.status(403).json({ error: 'proibido', message: 'Somente o DEV pode usar isto.' }));
+
+  // ---------- presença / acessos ----------
+  const online = new Map(); // vid -> { t, uid }
+  const ONLINE_MS = 75e3;
+  let peak = { n: Number(setting('peak_online', '0')) || 0, at: Number(setting('peak_at', '0')) || 0 };
+  const VID = /^[A-Za-z0-9-]{8,48}$/;
+  function sweep() { const lim = Date.now() - ONLINE_MS; for (const [k, v] of online) if (v.t < lim) online.delete(k); }
+  setInterval(sweep, 30e3).unref();
+
+  const insVisitor = db.prepare('INSERT OR IGNORE INTO visitors (vid, first_seen, last_seen, hits) VALUES (?,?,?,0)');
+  const updVisitor = db.prepare('UPDATE visitors SET last_seen = ?, hits = hits + ? WHERE vid = ?');
+  const insDay = db.prepare('INSERT OR IGNORE INTO visitor_days (day, vid) VALUES (?,?)');
+  const incDaily = db.prepare('INSERT INTO daily (day, hits) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET hits = hits + 1');
+  const hbLimit = new Map();
+
+  app.post('/api/hb', auth, (req, res) => {
+    const b = req.body || {};
+    if (typeof b.vid !== 'string' || !VID.test(b.vid)) return res.json({ ok: false });
+    const now = Date.now();
+    const lastHb = hbLimit.get(b.vid) || 0;
+    if (now - lastHb < 8e3 && !b.first) return res.json({ ok: true });
+    hbLimit.set(b.vid, now);
+    if (hbLimit.size > 5000) { const lim = now - 120e3; for (const [k, v] of hbLimit) if (v < lim) hbLimit.delete(k); }
+    try {
+      insVisitor.run(b.vid, now, now);
+      updVisitor.run(now, b.first ? 1 : 0, b.vid);
+      insDay.run(dayKey(now), b.vid);
+      if (b.first) incDaily.run(dayKey(now));
+    } catch (e) { console.error('hb:', e.message); }
+    online.set(b.vid, { t: now, uid: req.user ? req.user.id : null });
+    sweep();
+    if (online.size > peak.n) { peak = { n: online.size, at: now }; try { setSetting('peak_online', peak.n); setSetting('peak_at', peak.at); } catch (e) { /* ignore */ } }
+    res.json({ ok: true });
+  });
+
+  // ---------- site público (banner, travas, edições) ----------
+  app.get('/api/site', (req, res) => {
+    const rows = db.prepare('SELECT sel, html FROM overrides').all();
+    res.json({
+      banner: { on: setting('banner_on', '0') === '1', text: setting('banner_text', ''), kind: setting('banner_kind', 'info') },
+      registrations: setting('registrations', '1') !== '0',
+      posting: setting('posting', '1') !== '0',
+      overrides: rows
+    });
+  });
+
+  // ---------- limpeza de contas inativas ----------
+  function candidates() {
+    const days = Math.max(30, Number(setting('inactive_days', '90')) || 90);
+    const cutoff = Date.now() - days * DAY;
+    const rows = db.prepare('SELECT id, username, display, role, created_at, last_seen FROM users WHERE role IS NULL AND COALESCE(last_seen, created_at) < ?').all(cutoff);
+    return { days, rows: rows.filter((u) => !DEVS.has(String(u.username).toLowerCase()) && !ADMINS.has(String(u.username).toLowerCase())) };
+  }
+  function cleanInactive(dry) {
+    const { days, rows } = candidates();
+    if (dry) return { days, count: rows.length, sample: rows.slice(0, 15).map((u) => u.display) };
+    const del = db.prepare('DELETE FROM users WHERE id = ?');
+    let n = 0;
+    for (const u of rows) { try { del.run(u.id); n++; } catch (e) { console.error('limpeza:', e.message); } }
+    setSetting('last_clean', JSON.stringify({ at: Date.now(), n, days }));
+    console.log('Limpeza de inativas:', n, 'conta(s) removida(s)');
+    return { days, count: n };
+  }
+  function autoClean() { try { if (setting('autoclean', '1') !== '0') cleanInactive(false); } catch (e) { console.error('autoclean:', e.message); } }
+  setTimeout(autoClean, 2 * 60e3).unref();
+  setInterval(autoClean, 6 * 3600e3).unref();
+
+  // ---------- dashboard (equipe) ----------
+  app.get('/api/admin/stats', auth, need, staff, (req, res) => {
+    sweep();
+    const now = Date.now();
+    const n = (sql, ...a) => Number(db.prepare(sql).get(...a).n);
+    const today = dayKey(now);
+    const series = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = dayKey(now - i * DAY);
+      series.push({ day: d, uniques: n('SELECT COUNT(*) AS n FROM visitor_days WHERE day = ?', d), hits: (db.prepare('SELECT hits FROM daily WHERE day = ?').get(d) || { hits: 0 }).hits });
+    }
+    const roles = {};
+    for (const r of db.prepare('SELECT username, role FROM users WHERE role IS NOT NULL').all()) { const k = roleOf(r.username, r.role); if (k) roles[k] = (roles[k] || 0) + 1; }
+    for (const d of DEVS) { const u = q.userByName.get(d); if (u && !roles.dev) roles.dev = 1; }
+    const logged = new Set(); for (const v of online.values()) if (v.uid) logged.add(v.uid);
+    const cand = candidates();
+    let lastClean = null; try { lastClean = JSON.parse(setting('last_clean', 'null')); } catch (e) { /* ignore */ }
+    res.json({
+      online: { now: online.size, logged: logged.size, peak: peak.n, peak_at: peak.at },
+      visits: { total_hits: n('SELECT COALESCE(SUM(hits),0) AS n FROM daily'), unique_total: n('SELECT COUNT(*) AS n FROM visitors'), unique_today: n('SELECT COUNT(*) AS n FROM visitor_days WHERE day = ?', today), hits_today: (db.prepare('SELECT hits FROM daily WHERE day = ?').get(today) || { hits: 0 }).hits, series },
+      accounts: {
+        total: n('SELECT COUNT(*) AS n FROM users'),
+        new_today: n('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', now - DAY),
+        new_7d: n('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', now - 7 * DAY),
+        new_30d: n('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', now - 30 * DAY),
+        active_7d: n('SELECT COUNT(*) AS n FROM users WHERE COALESCE(last_seen, created_at) >= ?', now - 7 * DAY),
+        active_30d: n('SELECT COUNT(*) AS n FROM users WHERE COALESCE(last_seen, created_at) >= ?', now - 30 * DAY),
+        inactive: cand.rows.length, inactive_days: cand.days, roles
+      },
+      content: { comments: n('SELECT COUNT(*) AS n FROM comments'), topics: n('SELECT COUNT(*) AS n FROM topics'), replies: n('SELECT COUNT(*) AS n FROM replies'), suggestions_pending: n("SELECT COUNT(*) AS n FROM suggestions WHERE status = 'pending'"), suggestions_total: n('SELECT COUNT(*) AS n FROM suggestions') },
+      cleanup: { auto: setting('autoclean', '1') !== '0', last: lastClean },
+      now
+    });
+  });
+
+  // ---------- ferramentas do DEV ----------
+  app.post('/api/dev/clean', auth, need, dev, (req, res) => res.json(cleanInactive(!!(req.body && req.body.dry))));
+
+  const SETTINGS = {
+    banner_on: (v) => (v ? '1' : '0'),
+    banner_text: (v) => cleanText(String(v)).slice(0, 300),
+    banner_kind: (v) => (['info', 'aviso', 'ok'].includes(v) ? v : 'info'),
+    registrations: (v) => (v ? '1' : '0'),
+    posting: (v) => (v ? '1' : '0'),
+    autoclean: (v) => (v ? '1' : '0'),
+    inactive_days: (v) => String(Math.min(3650, Math.max(30, parseInt(v, 10) || 90)))
+  };
+  app.get('/api/dev/settings', auth, need, dev, (req, res) => {
+    const o = {}; for (const k of Object.keys(SETTINGS)) o[k] = setting(k, k === 'registrations' || k === 'posting' || k === 'autoclean' ? '1' : (k === 'inactive_days' ? '90' : (k === 'banner_kind' ? 'info' : '0')));
+    res.json({ settings: o });
+  });
+  app.post('/api/dev/settings', auth, need, dev, (req, res) => {
+    const b = req.body || {};
+    for (const k of Object.keys(b)) if (SETTINGS[k]) setSetting(k, SETTINGS[k](b[k]));
+    res.json({ ok: true });
+  });
+
+  function cleanHtml(h) {
+    return String(h).slice(0, 4000).split(/(<\/?[a-zA-Z0-9]+[^>]*>)/g).map((p) => {
+      const m = /^<(\/?)([a-zA-Z0-9]+)[^>]*>$/.exec(p);
+      if (m) { const t = m[2].toLowerCase(); if (['b', 'i', 'em', 'strong'].includes(t)) return m[1] ? `</${t}>` : `<${t}>`; if (t === 'br') return '<br>'; return ''; }
+      return p.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/&(?!(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)/g, '&amp;');
+    }).join('').trim();
+  }
+  app.get('/api/dev/overrides', auth, need, dev, (req, res) => res.json({ overrides: db.prepare('SELECT sel, html, updated_at, updated_by FROM overrides ORDER BY updated_at DESC LIMIT 500').all() }));
+  app.post('/api/dev/override', auth, need, dev, (req, res) => {
+    const b = req.body || {};
+    if (typeof b.sel !== 'string' || b.sel.length > 400 || !/^#[\w-]+( > [a-z0-9]+:nth-child\(\d+\))*$/.test(b.sel)) return res.status(400).json({ error: 'dados_invalidos', message: 'Local inválido.' });
+    const html = cleanHtml(b.html || '');
+    if (!html) return res.status(400).json({ error: 'dados_invalidos', message: 'O texto não pode ficar vazio.' });
+    db.prepare('INSERT INTO overrides (sel, html, updated_at, updated_by) VALUES (?,?,?,?) ON CONFLICT(sel) DO UPDATE SET html = excluded.html, updated_at = excluded.updated_at, updated_by = excluded.updated_by').run(b.sel, html, Date.now(), req.user.display);
+    res.json({ ok: true, html });
+  });
+  app.post('/api/dev/override/delete', auth, need, dev, (req, res) => {
+    db.prepare('DELETE FROM overrides WHERE sel = ?').run(String((req.body || {}).sel || ''));
+    res.json({ ok: true });
+  });
+
+  // usuários
+  app.get('/api/dev/users', auth, need, dev, (req, res) => {
+    const s = String(req.query.q || '').trim().slice(0, 16).replace(/[%_]/g, '');
+    const rows = db.prepare("SELECT id, username, display, role, created_at, last_seen FROM users WHERE (? = '' OR username LIKE ?) ORDER BY COALESCE(last_seen, created_at) DESC LIMIT 60").all(s, '%' + s + '%');
+    res.json({ users: rows.map((u) => ({ id: u.id, user: u.display, role: roleOf(u.username, u.role), created: u.created_at, last: u.last_seen || u.created_at })) });
+  });
+  app.post('/api/dev/users/:id/delete', auth, need, dev, (req, res) => {
+    const u = q.userById.get(parseInt(req.params.id, 10) || 0);
+    if (!u) return res.status(404).json({ error: 'nao_encontrado' });
+    if (DEVS.has(String(u.username).toLowerCase()) || u.id === req.user.id) return res.status(400).json({ error: 'proibido', message: 'Esta conta não pode ser excluída.' });
+    db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
+    res.json({ ok: true });
+  });
+  app.post('/api/dev/users/:id/password', auth, need, dev, async (req, res) => {
+    const u = q.userById.get(parseInt(req.params.id, 10) || 0);
+    const p = String((req.body || {}).password || '');
+    if (!u) return res.status(404).json({ error: 'nao_encontrado' });
+    if (p.length < 4 || p.length > 128) return res.status(400).json({ error: 'dados_invalidos', message: 'A senha deve ter de 4 a 128 caracteres.' });
+    q.setPass.run(await hashPass(p), u.id);
+    q.delUserSess.run(u.id);
+    res.json({ ok: true });
+  });
+
+  // moderação: itens recentes
+  app.get('/api/dev/recent', auth, need, staff, (req, res) => {
+    const com = db.prepare('SELECT c.id, c.page, c.text, c.created_at, u.display FROM comments c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC LIMIT 30').all();
+    const top = db.prepare('SELECT t.id, t.title, t.created_at, u.display FROM topics t JOIN users u ON u.id = t.user_id ORDER BY t.id DESC LIMIT 20').all();
+    res.json({ comments: com, topics: top });
+  });
+
+  // servidor + backup
+  app.get('/api/dev/server', auth, need, dev, (req, res) => {
+    let size = 0; try { size = fs.statSync(dbPath).size; } catch (e) { /* ignore */ }
+    res.json({ node: process.version, engine, uptime: Math.round(process.uptime()), mem_mb: Math.round(process.memoryUsage().rss / 1048576), db_mb: Math.round(size / 1048576 * 100) / 100, db_path: dbPath, platform: os.platform() });
+  });
+  app.get('/api/dev/backup', auth, need, dev, (req, res) => {
+    const tmp = path.join(os.tmpdir(), `anedota-backup-${Date.now()}.db`);
+    try {
+      db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+      const name = `anedota-backup-${dayKey()}.db`;
+      res.download(tmp, name, () => { fs.unlink(tmp, () => {}); });
+    } catch (e) { console.error('backup:', e.message); res.status(500).json({ error: 'erro', message: 'Não foi possível gerar o backup.' }); }
+  });
+};

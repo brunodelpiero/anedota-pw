@@ -1,0 +1,12 @@
+services:
+  anedota:
+    build: .
+    restart: unless-stopped
+    environment:
+      TRUST_PROXY: "1"
+    volumes:
+      - anedota-data:/app/data
+    ports:
+      - "127.0.0.1:3000:3000"
+volumes:
+  anedota-data:

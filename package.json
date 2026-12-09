@@ -1,0 +1,19 @@
+{
+  "name": "anedota-pw-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servidor do Anedota PW: login e progresso salvo na nuvem",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^11.5.0"
+  }
+}

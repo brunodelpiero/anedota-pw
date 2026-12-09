@@ -1,0 +1,4 @@
+# HTTPS automático. Troque pelo seu domínio e aponte o DNS (registro A) para o IP do servidor.
+anedota.seudominio.com.br {
+	reverse_proxy 127.0.0.1:3000
+}
