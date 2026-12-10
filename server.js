@@ -105,6 +105,10 @@ try {
   const cols2 = db.prepare('PRAGMA table_info(users)').all();
   if (!cols2.some((c) => c.name === 'last_seen')) db.exec('ALTER TABLE users ADD COLUMN last_seen INTEGER');
 } catch (e) { console.error('Migracao last_seen falhou:', e.message); }
+try {
+  const cols3 = db.prepare('PRAGMA table_info(users)').all();
+  if (!cols3.some((c) => c.name === 'editor')) db.exec('ALTER TABLE users ADD COLUMN editor INTEGER NOT NULL DEFAULT 0');
+} catch (e) { console.error('Migracao editor falhou:', e.message); }
 db.exec('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
 const _gs = db.prepare('SELECT v FROM settings WHERE k = ?'), _ss = db.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v');
 const _sc = new Map();
@@ -141,14 +145,14 @@ const q = {
   delOtherSess: db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?'),
   purge: db.prepare('DELETE FROM sessions WHERE expires_at < ?'),
   insCom: db.prepare('INSERT INTO comments (page, user_id, text, created_at) VALUES (?,?,?,?)'),
-  listCom: db.prepare('SELECT c.id, c.user_id, c.text, c.created_at, u.display, u.username AS uname, u.role FROM comments c JOIN users u ON u.id = c.user_id WHERE c.page = ? AND (? IS NULL OR c.id < ?) ORDER BY c.id DESC LIMIT ?'),
+  listCom: db.prepare('SELECT c.id, c.user_id, c.text, c.created_at, u.display, u.username AS uname, u.role, u.editor FROM comments c JOIN users u ON u.id = c.user_id WHERE c.page = ? AND (? IS NULL OR c.id < ?) ORDER BY c.id DESC LIMIT ?'),
   countCom: db.prepare('SELECT COUNT(*) AS n FROM comments WHERE page = ?'),
   getCom: db.prepare('SELECT id, user_id FROM comments WHERE id = ?'),
   delCom: db.prepare('DELETE FROM comments WHERE id = ?'),
   insTopic: db.prepare('INSERT INTO topics (user_id, title, body, created_at, last_at) VALUES (?,?,?,?,?)'),
-  listTopics: db.prepare('SELECT t.id, t.user_id, t.title, t.created_at, t.last_at, u.display, u.username AS uname, u.role, (SELECT COUNT(*) FROM replies r WHERE r.topic_id = t.id) AS n FROM topics t JOIN users u ON u.id = t.user_id WHERE (? IS NULL OR t.last_at < ?) ORDER BY t.last_at DESC LIMIT ?'),
-  getTopic: db.prepare('SELECT t.id, t.user_id, t.title, t.body, t.created_at, u.display, u.username AS uname, u.role FROM topics t JOIN users u ON u.id = t.user_id WHERE t.id = ?'),
-  topicReplies: db.prepare('SELECT r.id, r.user_id, r.text, r.created_at, u.display, u.username AS uname, u.role FROM replies r JOIN users u ON u.id = r.user_id WHERE r.topic_id = ? ORDER BY r.id ASC LIMIT 500'),
+  listTopics: db.prepare('SELECT t.id, t.user_id, t.title, t.created_at, t.last_at, u.display, u.username AS uname, u.role, u.editor, (SELECT COUNT(*) FROM replies r WHERE r.topic_id = t.id) AS n FROM topics t JOIN users u ON u.id = t.user_id WHERE (? IS NULL OR t.last_at < ?) ORDER BY t.last_at DESC LIMIT ?'),
+  getTopic: db.prepare('SELECT t.id, t.user_id, t.title, t.body, t.created_at, u.display, u.username AS uname, u.role, u.editor FROM topics t JOIN users u ON u.id = t.user_id WHERE t.id = ?'),
+  topicReplies: db.prepare('SELECT r.id, r.user_id, r.text, r.created_at, u.display, u.username AS uname, u.role, u.editor FROM replies r JOIN users u ON u.id = r.user_id WHERE r.topic_id = ? ORDER BY r.id ASC LIMIT 500'),
   insReply: db.prepare('INSERT INTO replies (topic_id, user_id, text, created_at) VALUES (?,?,?,?)'),
   touchTopic: db.prepare('UPDATE topics SET last_at = ? WHERE id = ?'),
   getReply: db.prepare('SELECT id, user_id FROM replies WHERE id = ?'),
@@ -206,6 +210,8 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/api/dev/site', express.json({ limit: '25mb' }));
+app.use('/api/site/img', express.json({ limit: '4mb' }));
+app.use('/api/site', express.json({ limit: '600kb' }));
 app.use('/api', express.json({ limit: '256kb' }));
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
@@ -261,7 +267,10 @@ const roleOf = (username, role) => (DEVS.has(String(username || '').toLowerCase(
 const ADMINS = new Set((process.env.ADMINS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
 const rankOf = (u) => { if (!u) return 0; const r = roleOf(u.username, u.role); return r ? RANK[r] : (ADMINS.has(String(u.username).toLowerCase()) ? 1 : 0); };
 const canMod = (me, authorId) => { if (!me) return false; if (me.id === authorId) return true; const a = q.userById.get(authorId); return rankOf(me) > 0 && rankOf(me) > rankOf(a); };
-const pub = (u) => ({ username: u.display, role: roleOf(u.username, u.role) });
+const edOf = (uname, role, editor) => !!Number(editor) && roleOf(uname, role) !== 'dev';
+const isEditor = (u) => !!u && (roleOf(u.username, u.role) === 'dev' || !!Number(u.editor));
+const canGrantEditor = (u) => { const r = u && roleOf(u.username, u.role); return r === 'dev' || r === 'marechal'; };
+const pub = (u) => ({ username: u.display, role: roleOf(u.username, u.role), ed: edOf(u.username, u.role, u.editor), editor: isEditor(u), grant_editor: canGrantEditor(u) });
 
 app.get('/healthz', (req, res) => res.type('text').send('ok'));
 
@@ -348,9 +357,10 @@ app.delete('/api/account', auth, need, async (req, res) => {
 
 
 // ---------- comentários ----------
-const PAGES = new Set(['mapa', 'reino', 'titulos', 'anedotas', 'runas', 'armas', 'armaduras', 'acessorios']);
+const PAGES0 = new Set(['mapa', 'reino', 'titulos', 'anedotas', 'runas', 'armas', 'armaduras', 'acessorios']);
+const PAGES = { has: (p) => PAGES0.has(p) || (/^p\d+$/.test(p) && !!db.prepare('SELECT 1 AS x FROM site_pages WHERE id = ? AND hidden = 0').get(Number(p.slice(1)))) };
 const MAX_COMMENT = 1000;
-const shapeCom = (c, me) => ({ id: c.id, user: c.display, role: roleOf(c.uname, c.role), text: c.text, at: c.created_at, mine: !!me && me.id === c.user_id, can_delete: canMod(me, c.user_id) });
+const shapeCom = (c, me) => ({ id: c.id, user: c.display, role: roleOf(c.uname, c.role), ed: edOf(c.uname, c.role, c.editor), text: c.text, at: c.created_at, mine: !!me && me.id === c.user_id, can_delete: canMod(me, c.user_id) });
 
 app.get('/api/comments', auth, (req, res) => {
   const page = String(req.query.page || '');
@@ -376,7 +386,7 @@ app.post('/api/comments', auth, need, (req, res) => {
   hit(k); hit(k + ':s');
   const now = Date.now();
   const info = q.insCom.run(page, req.user.id, clean, now);
-  res.json({ comment: shapeCom({ id: info.lastInsertRowid, user_id: req.user.id, text: clean, created_at: now, display: req.user.display, uname: req.user.username, role: req.user.role }, req.user) });
+  res.json({ comment: shapeCom({ id: info.lastInsertRowid, user_id: req.user.id, text: clean, created_at: now, display: req.user.display, uname: req.user.username, role: req.user.role, editor: req.user.editor }, req.user) });
 });
 
 app.delete('/api/comments/:id', auth, need, (req, res) => {
@@ -394,20 +404,20 @@ function cleanText(t) {
 }
 const clen = (s) => Array.from(s).length;
 const MAX_TOPIC_BODY = 2000;
-const shapeReply = (r, me) => ({ id: r.id, user: r.display, role: roleOf(r.uname, r.role), text: r.text, at: r.created_at, mine: !!me && me.id === r.user_id, can_delete: canMod(me, r.user_id) });
+const shapeReply = (r, me) => ({ id: r.id, user: r.display, role: roleOf(r.uname, r.role), ed: edOf(r.uname, r.role, r.editor), text: r.text, at: r.created_at, mine: !!me && me.id === r.user_id, can_delete: canMod(me, r.user_id) });
 
 app.get('/api/forum/topics', auth, (req, res) => {
   const lim = Math.min(Math.max(parseInt(req.query.limit || '20', 10) || 20, 1), 50);
   const before = req.query.before ? parseInt(req.query.before, 10) : null;
   const rows = q.listTopics.all(before, before, lim + 1);
-  res.json({ topics: rows.slice(0, lim).map((t) => ({ id: t.id, title: t.title, user: t.display, role: roleOf(t.uname, t.role), at: t.created_at, last: t.last_at, replies: t.n })), more: rows.length > lim });
+  res.json({ topics: rows.slice(0, lim).map((t) => ({ id: t.id, title: t.title, user: t.display, role: roleOf(t.uname, t.role), ed: edOf(t.uname, t.role, t.editor), at: t.created_at, last: t.last_at, replies: t.n })), more: rows.length > lim });
 });
 
 app.get('/api/forum/topics/:id', auth, (req, res) => {
   const t = q.getTopic.get(parseInt(req.params.id, 10) || 0);
   if (!t) return res.status(404).json({ error: 'nao_encontrado', message: 'Tópico não encontrado.' });
   res.json({
-    topic: { id: t.id, title: t.title, text: t.body, user: t.display, role: roleOf(t.uname, t.role), at: t.created_at, mine: !!req.user && req.user.id === t.user_id, can_delete: canMod(req.user, t.user_id) },
+    topic: { id: t.id, title: t.title, text: t.body, user: t.display, role: roleOf(t.uname, t.role), ed: edOf(t.uname, t.role, t.editor), at: t.created_at, mine: !!req.user && req.user.id === t.user_id, can_delete: canMod(req.user, t.user_id) },
     replies: q.topicReplies.all(t.id).map((r) => shapeReply(r, req.user)),
   });
 });
@@ -443,7 +453,7 @@ app.post('/api/forum/topics/:id/replies', auth, need, (req, res) => {
   const now = Date.now();
   const info = q.insReply.run(t.id, req.user.id, tx, now);
   q.touchTopic.run(now, t.id);
-  res.json({ reply: shapeReply({ id: info.lastInsertRowid, user_id: req.user.id, text: tx, created_at: now, display: req.user.display, uname: req.user.username, role: req.user.role }, req.user) });
+  res.json({ reply: shapeReply({ id: info.lastInsertRowid, user_id: req.user.id, text: tx, created_at: now, display: req.user.display, uname: req.user.username, role: req.user.role, editor: req.user.editor }, req.user) });
 });
 
 app.delete('/api/forum/topics/:id', auth, need, (req, res) => {
@@ -471,7 +481,19 @@ app.get('/api/staff', auth, need, staffOnly, (req, res) => {
   const me = rankOf(req.user);
   const staff = devs.concat(rows.map((u) => ({ user: u.display, role: u.role, can_remove: RANK[u.role] < me && giveList(req.user).includes(u.role) })))
     .sort((a, b) => RANK[b.role] - RANK[a.role] || a.user.localeCompare(b.user));
-  res.json({ staff, limits: LIMITS, can_give: giveList(req.user) });
+  const eds = db.prepare('SELECT username, display, role FROM users WHERE editor = 1').all().filter((u) => !DEVS.has(String(u.username).toLowerCase()))
+    .map((u) => ({ user: u.display, role: roleOf(u.username, u.role), can_remove: canGrantEditor(req.user) })).sort((a, b) => a.user.localeCompare(b.user));
+  res.json({ staff, limits: LIMITS, can_give: giveList(req.user), editors: eds, can_editor: canGrantEditor(req.user) });
+});
+app.post('/api/staff/editor', auth, need, (req, res) => {
+  if (!canGrantEditor(req.user)) return res.status(403).json({ error: 'proibido', message: 'Somente o DEV e o Marechal podem dar ou tirar o cargo de Editor.' });
+  const { username, editor } = req.body || {};
+  if (typeof username !== 'string' || typeof editor !== 'boolean') return res.status(400).json({ error: 'dados_invalidos', message: 'Informe o usuário.' });
+  const u = q.userByName.get(username.trim());
+  if (!u) return res.status(404).json({ error: 'usuario_nao_encontrado', message: 'Não existe usuário com esse nome.' });
+  if (DEVS.has(String(u.username).toLowerCase())) return res.status(400).json({ error: 'dados_invalidos', message: 'O DEV já tem todos os poderes.' });
+  db.prepare('UPDATE users SET editor = ? WHERE id = ?').run(editor ? 1 : 0, u.id);
+  res.json({ ok: true });
 });
 app.post('/api/staff', auth, need, staffOnly, (req, res) => {
   const { username, role } = req.body || {};
@@ -544,7 +566,7 @@ app.get('/api/suggestions/count', auth, need, anyStaff, (req, res) => {
 });
 app.get('/api/suggestions', auth, need, anyStaff, (req, res) => {
   const st = ['pending', 'accepted', 'rejected'].includes(req.query.status) ? req.query.status : null;
-  const rows = db.prepare('SELECT s.id, s.target, s.section, s.kind, s.text, s.status, s.created_at, s.decided_at, s.note, u.display, u.username AS uname, u.role, d.display AS decided_by FROM suggestions s JOIN users u ON u.id = s.user_id LEFT JOIN users d ON d.id = s.decided_by WHERE (? IS NULL OR s.status = ?) ORDER BY s.id DESC LIMIT 100').all(st, st);
+  const rows = db.prepare('SELECT s.id, s.target, s.section, s.kind, s.text, s.status, s.created_at, s.decided_at, s.note, u.display, u.username AS uname, u.role, u.editor, d.display AS decided_by FROM suggestions s JOIN users u ON u.id = s.user_id LEFT JOIN users d ON d.id = s.decided_by WHERE (? IS NULL OR s.status = ?) ORDER BY s.id DESC LIMIT 100').all(st, st);
   res.json({ suggestions: rows.map((r) => ({ id: r.id, target: r.target, section: r.section, kind: r.kind, kind_label: KINDS[r.kind], text: r.text, status: r.status, at: r.created_at, decided_at: r.decided_at, decided_by: r.decided_by, note: r.note, user: r.display, role: roleOf(r.uname, r.role) })) });
 });
 app.post('/api/suggestions/:id', auth, need, anyStaff, (req, res) => {
@@ -557,6 +579,7 @@ app.post('/api/suggestions/:id', auth, need, anyStaff, (req, res) => {
   res.json({ ok: true });
 });
 
+require('./site')({ app, auth, need, db, q, roleOf, isEditor, cleanText, clen, hasProfanity, dataDir: path.dirname(_b.p) });
 require('./admin')({ app, auth, need, db, q, roleOf, rankOf, RANK, DEVS, ADMINS, cleanText, clen, hashPass, checkPass, limited, hit, setting, setSetting, dbPath: _b.p, engine: (db.constructor && db.constructor.name) || 'sqlite', hasProfanity });
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'nao_encontrado' }));
