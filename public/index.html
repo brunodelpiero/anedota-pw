@@ -27,7 +27,7 @@ a{color:var(--jade)}
 body{padding-top:54px}
 .topbar{position:fixed;top:0;left:0;right:0;height:54px;z-index:38;display:flex;align-items:center;gap:10px;padding:0 12px;background:linear-gradient(180deg,#2a1e10,#171008);border-bottom:1px solid #8a6a2a;color:#f3d98f;box-shadow:0 2px 14px rgba(0,0,0,.35)}
 .topbar button{font-family:var(--display);cursor:pointer}
-#menu-btn{display:inline-flex;align-items:center;gap:8px;font:700 15px var(--display);padding:8px 14px;border-radius:10px;border:1px solid #d9ad4f;background:linear-gradient(180deg,#f3d98f,#dcae4a);color:#2a1a05;flex:none}
+#menu-btn{display:inline-flex;align-items:center;gap:8px;font:700 15px var(--display);padding:8px 22px;border-radius:10px;border:1px solid #d9ad4f;background:linear-gradient(180deg,#f3d98f,#dcae4a);color:#2a1a05;flex:none}
 #menu-btn .hb{font-size:18px;line-height:1}
 .tb-title{font:700 17px var(--display);color:#f3d98f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tb-r{margin-left:auto;display:flex;align-items:center;gap:14px;min-width:0}
@@ -59,11 +59,11 @@ body.sb-open .sb-bk{display:block}
 #sb-x{cursor:pointer;font:700 18px var(--display);color:#f3d98f;padding:2px 8px;border-radius:8px}
 #sb-x:hover{background:rgba(243,217,143,.15)}
 @media(max-width:700px){.tb-title{display:none}.aud{padding-left:8px}}
-@media(max-width:560px){.topbar{gap:6px;padding:0 8px}.tb-r{gap:6px}#menu-btn{padding:8px 11px}#menu-btn .mt{display:none}#aud-vol{width:52px}.aud button{width:32px;height:32px}.aud{gap:4px}}
+@media(max-width:560px){.topbar{gap:6px;padding:0 8px}.tb-r{gap:6px}#menu-btn{padding:8px 14px}#menu-btn .mt{display:none}#aud-vol{width:52px}.aud button{width:32px;height:32px}.aud{gap:4px}}
 </style>
 <div class="topbar" id="topbar">
  <button type="button" id="menu-btn" aria-controls="side" aria-expanded="false" aria-label="Abrir menu"><span class="hb">☰</span><span class="mt">Menu</span></button>
- <span class="tb-title">Anedota PW</span>
+ 
  <div class="tb-r">
   <div id="au-wrap" aria-live="polite"></div>
   <div class="aud" id="aud" role="group" aria-label="Música de fundo">
