@@ -101,13 +101,13 @@ body.sb-open .sb-bk{display:block}
 body[data-page="inicio"] #home{display:block}
 body[data-page="inicio"] header.top{display:none}
 #home{min-height:calc(100vh - 54px);background:radial-gradient(ellipse at 50% 0%,#3b2a12 0%,#1a130a 55%,#0d0a06 100%);color:#f3e7c6;padding:40px 16px 60px;font-family:var(--body)}
-#home .hm{max-width:760px;margin:0 auto;text-align:center}
+#home .hm{max-width:1100px;margin:0 auto;text-align:center}
 #home .hm img{width:min(280px,70vw);height:auto;border-radius:20px;border:2px solid #d9ad4f;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #home .kick{margin:22px 0 6px;letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:#d9ad4f}
 #home h1{font-size:clamp(30px,6vw,48px);line-height:1.12;color:#fff3cf;margin:0 0 18px}
-#home .txt{text-align:left;font-size:18px;line-height:1.8;color:#eadfbf;max-width:64ch;margin:0 auto}
+#home .txt{text-align:left;font-size:clamp(16px,1.35vw,20px);line-height:1.8;color:#eadfbf;max-width:none;margin:0 auto}
 #home .txt p{margin:0 0 22px}
-#home .txt .lead{font-size:21px;line-height:1.65;color:#fff3cf;font-weight:500;padding:4px 0 4px 18px;border-left:3px solid #d9ad4f;margin-bottom:28px}
+#home .txt .lead{font-size:clamp(18px,1.6vw,23px);line-height:1.65;color:#fff3cf;font-weight:500;padding:4px 0 4px 18px;border-left:3px solid #d9ad4f;margin-bottom:28px}
 #home .txt .pull{text-align:center;font:600 20px/1.5 var(--display);color:#f3d98f;margin:30px 0;padding:18px 8px;border-top:1px solid #6b5326;border-bottom:1px solid #6b5326}
 #home .txt .end{text-align:center;font:700 22px var(--display);color:#fff3cf;margin:28px 0 0}
 #home .go{margin-top:26px;font:700 18px var(--display);padding:14px 38px;border-radius:999px;border:1px solid #f3d98f;background:linear-gradient(180deg,#f3d98f,#d49a2f);color:#2a1a05;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
@@ -3071,7 +3071,7 @@ function pens(){HEADS.forEach(function(sel){Array.prototype.forEach.call(documen
 var fab=el('button',{type:'button',id:'ed-fab',title:'Sugerir edição desta página'},'✎ Sugerir edição');
 fab.addEventListener('click',function(){var k=curTab();if(k)form(k,'');});
 document.body.appendChild(fab);
-function tick(){pens();var k=curTab();fab.className=(k&&A.hasServer())?'on':'';}
+function tick(){pens();var k=curTab();fab.className=(k&&k!=='inicio'&&A.hasServer())?'on':'';}
 setInterval(tick,900);tick();
 window.addEventListener('hashchange',tick);
 })();
