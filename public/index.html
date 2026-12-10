@@ -3256,31 +3256,14 @@ function srv(){A.api('dev/server').then(function(s){
 #lp.off{display:none}
 #lp .lp-bg{position:absolute;inset:-30px;background:var(--b) center/cover no-repeat;filter:blur(28px) brightness(.55)}
 #lp .lp-hero{position:absolute;inset:0;background:var(--b) center/contain no-repeat}
-#lp .lp-win{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);width:min(560px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow:auto;background:rgba(14,9,4,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #c79a3d;border-radius:16px;padding:18px 18px 16px;box-shadow:0 18px 60px rgba(0,0,0,.65)}
-#lp h2{margin:0 0 4px;font-size:21px;color:#f0c466;text-align:center}
-#lp p{margin:0 0 8px;line-height:1.45;font-size:14px;opacity:.9;text-align:center}
-#lp form{display:grid;gap:8px;grid-template-columns:1fr 1fr}#lp .lp-e,#lp .lp-r{grid-column:1/-1}
-#lp label{font-size:13px;opacity:.85}
-#lp #lp-f input{padding:10px 12px;border-radius:9px;border:1px solid #6b5126!important;background:#1a130a!important;color:#f3e3bd!important;font-size:16px;width:100%;box-sizing:border-box}
-#lp .lp-e{color:#ff8a7a;font-size:13px;min-height:16px}
-#lp .lp-r{display:flex;gap:10px}
-#lp .lp-r button{flex:1}
-#lp button{padding:11px 14px;border-radius:10px;border:1px solid #c79a3d;background:transparent;color:#f0c466;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
-#lp button.pri{background:linear-gradient(#f0c466,#c79a3d);color:#2a1d0d}
-#lp button:disabled{opacity:.6}
-@media(max-width:600px){#lp .lp-win{top:50%;bottom:auto;transform:translate(-50%,-50%)}#lp form{grid-template-columns:1fr}}
-#lp .lp-fl{display:grid;gap:4px}
+#lp .lp-btns{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);display:flex;gap:14px;width:min(520px,calc(100vw - 32px))}
+#lp .lp-btns button{flex:1;padding:14px 16px;border-radius:12px;border:1px solid #c79a3d;background:rgba(14,9,4,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#f0c466;font-weight:700;font-size:17px;cursor:pointer;font-family:inherit;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+#lp .lp-btns button.pri{background:linear-gradient(#f0c466,#c79a3d);color:#2a1d0d}
+@media(max-width:600px){#lp .lp-btns{flex-direction:column;gap:12px;bottom:8%}}
 </style>
 <div id="lp" role="region" aria-label="Entrada do Anedota PW">
  <div class="lp-bg"></div><div class="lp-hero" role="img" aria-label="Caminhada do Aventureiro Perfect World - Guia para players. Apoio: Comunidade Nas Ideias"></div>
- <div class="lp-win"><h2>Bem-vindo, aventureiro!</h2><p>Entre com a sua conta ou crie o seu cadastro para acessar os guias.</p>
-  <form id="lp-f" autocomplete="on">
-   <div class="lp-fl"><label for="lp-u">Usuário</label><input id="lp-u" name="username" autocomplete="username" maxlength="16" required></div>
-   <div class="lp-fl"><label for="lp-p">Senha</label><input id="lp-p" name="password" type="password" autocomplete="current-password" maxlength="128" required></div>
-   <div class="lp-e" id="lp-e" role="alert"></div>
-   <div class="lp-r"><button type="submit" class="pri">Entrar</button><button type="button" id="lp-r">Cadastrar-se</button></div>
-  </form>
- </div>
+ <div class="lp-btns"><button type="button" class="pri" id="lp-l">Entrar</button><button type="button" id="lp-r">Cadastrar-se</button></div>
 </div>
 <script>
 (function(){
@@ -3288,11 +3271,11 @@ var lp=document.getElementById('lp');if(!lp)return;
 function hide(){lp.classList.add('off');document.documentElement.style.overflow='';}
 document.documentElement.style.overflow='hidden';
 function A(){return window.anedotaAuth;}
+function go(){hide();try{location.hash='#inicio';}catch(e){}}
 function start(){var a=A();if(!a){hide();return;}a.ready.then(function(){if(!a.hasServer()||a.getUser())hide();});}
 if(document.readyState==='complete')start();else window.addEventListener('load',start);
-document.getElementById('lp-r').onclick=function(){A().wall(function(){hide();try{location.hash='#inicio';}catch(e){}});};
-document.getElementById('lp-f').onsubmit=function(ev){ev.preventDefault();var u=document.getElementById('lp-u').value.trim(),p=document.getElementById('lp-p').value,e=document.getElementById('lp-e'),b=this.querySelector('.pri');e.textContent='';b.disabled=true;
- A().api('login','POST',{username:u,password:p}).then(function(r){b.disabled=false;if(r&&r.user){try{location.hash='#inicio';}catch(x){}location.reload();}else e.textContent=(r&&r.message)||'Usuário ou senha incorretos.';}).catch(function(){b.disabled=false;e.textContent='Sem conexão com o servidor.';});};
+document.getElementById('lp-l').onclick=function(){A().login(go);};
+document.getElementById('lp-r').onclick=function(){A().wall(go);};
 })();
 </script>
 
