@@ -202,11 +202,12 @@ CREATE TABLE IF NOT EXISTS site_edits (
   // ---------- edições de texto e nomes de itens que já existem no site ----------
   app.put('/api/site/edit', auth, need, editorOnly, (req, res) => {
     const b = req.body || {};
-    if (typeof b.key !== 'string' || !/^(nav|grp|el):[A-Za-z0-9_ \-\u00C0-\u017F:.]{1,80}$/.test(b.key)) return bad(res, 'Item inválido.');
+    if (typeof b.key !== 'string' || !/^(nav|grp|el|img):[A-Za-z0-9_ \-\u00C0-\u017F:.]{1,80}$/.test(b.key)) return bad(res, 'Item inválido.');
     if (b.html === null) { db.prepare('DELETE FROM site_edits WHERE k = ?').run(b.key); return res.json({ ok: true }); }
     if (typeof b.html !== 'string') return bad(res, 'Texto inválido.');
     let v;
-    if (/^(nav|grp):/.test(b.key)) { v = title(plain(b.html)); if (clen(v) < 1) return bad(res, 'O nome não pode ficar vazio.'); if (hasProfanity(v)) return res.status(422).json({ error: 'palavrao', message: 'O nome contém palavras não permitidas.' }); }
+    if (/^img:/.test(b.key)) { if (!/^img:(lp|home)$/.test(b.key) || !/^\/uploads\/[a-f0-9]{24}\.(png|jpg|gif|webp)$/.test(b.html)) return bad(res, 'Imagem inválida.'); v = b.html; }
+    else if (/^(nav|grp):/.test(b.key)) { v = title(plain(b.html)); if (clen(v) < 1) return bad(res, 'O nome não pode ficar vazio.'); if (hasProfanity(v)) return res.status(422).json({ error: 'palavrao', message: 'O nome contém palavras não permitidas.' }); }
     else { v = sanitize(b.html, 20000); if (!plain(v) && v.indexOf('<img') < 0) return bad(res, 'O texto não pode ficar vazio.'); if (hasProfanity(plain(v))) return res.status(422).json({ error: 'palavrao', message: 'O texto contém palavras não permitidas.' }); const o = typeof b.orig === 'string' ? b.orig.slice(0, 60) : ''; v = JSON.stringify({ o, h: v }); }
     db.prepare('INSERT INTO site_edits (k, v, by_user, at) VALUES (?,?,?,?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, by_user = excluded.by_user, at = excluded.at').run(b.key, v, req.user.display, Date.now());
     res.json({ ok: true });

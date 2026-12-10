@@ -3326,8 +3326,12 @@ function collect(){
       var t=(el.textContent||'').trim();if(t.length<2)return;
       EL.push({el:el,key:'el:'+r[0]+':'+(i++),orig:t.slice(0,40)});});});
 }
+function applyImgs(){var E=DATA.edits||{},u=E['img:lp'],h=E['img:home'];
+  var lp=document.getElementById('lp');if(lp&&u&&/^\/uploads\//.test(u))lp.style.setProperty('--b','url("'+u+'")');
+  var hi=document.querySelector('#home img');if(hi){if(!hi.dataset.o)hi.dataset.o=hi.getAttribute('src');hi.src=(h&&/^\/uploads\//.test(h))?h:hi.dataset.o;}
+  if(lp&&!u)lp.style.removeProperty('--b');}
 function applyEdits(){
-  collect();var E=DATA.edits||{};
+  applyImgs();collect();var E=DATA.edits||{};
   EL.forEach(function(x){var v=E[x.key];if(!v||x.el.dataset.cxDone===v)return;
     var o;try{o=JSON.parse(v);}catch(e){return;}
     if(o&&o.o===x.orig&&typeof o.h==='string'){x.el.innerHTML=o.h;x.el.dataset.cxDone=v;}
@@ -3481,7 +3485,7 @@ function setMode(on,keep){edOn=!!on&&isEd();document.body.classList.toggle('cx-e
   markEditable(edOn);
   if(!keep&&edOn){toast('Modo de Edição ligado: clique em um texto com contorno tracejado para editar. Use a barra de baixo.',0,3500);setTimeout(hint,3600);}}
 function ensureTb(){if(document.getElementById('cx-tb'))return;var d=document.createElement('div');d.id='cx-tb';
-  var B=[['bold','<b>N</b>','Negrito'],['italic','<i>I</i>','Itálico'],['underline','<u>S</u>','Sublinhado'],['|'],['h2','Título','Título'],['h3','Subtítulo','Subtítulo'],['p','Texto','Parágrafo comum'],['ul','• Lista','Lista'],['ol','1. Lista','Lista numerada'],['|'],['link','🔗','Inserir link'],['img','🖼️','Inserir imagem'],['table','▦','Inserir tabela'],['hr','―','Linha divisória'],['clear','⌫','Limpar formatação'],['|'],['restore','↺ Original','Restaurar o texto original deste trecho'],['save','💾 Salvar página','sv'],['exit','Sair','ex']];
+  var B=[['bold','<b>N</b>','Negrito'],['italic','<i>I</i>','Itálico'],['underline','<u>S</u>','Sublinhado'],['|'],['h2','Título','Título'],['h3','Subtítulo','Subtítulo'],['p','Texto','Parágrafo comum'],['ul','• Lista','Lista'],['ol','1. Lista','Lista numerada'],['|'],['link','🔗','Inserir link'],['img','🖼️','Inserir imagem'],['table','▦','Inserir tabela'],['hr','―','Linha divisória'],['clear','⌫','Limpar formatação'],['|'],['imgs','🖼 Imagens do site','Trocar a imagem da tela de entrada e do Início'],['restore','↺ Original','Restaurar o texto original deste trecho'],['save','💾 Salvar página','sv'],['exit','Sair','ex']];
   d.innerHTML=B.map(function(b){return b[0]==='|'?'<span class="sep"></span>':'<button type="button" data-c="'+b[0]+'" title="'+esc(b[2])+'"'+(b[0]==='save'?' class="sv"':b[0]==='exit'?' class="ex"':'')+'>'+b[1]+'</button>';}).join('');
   d.addEventListener('mousedown',function(e){if(e.target.closest('button'))e.preventDefault();});
   d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;cmd(b.dataset.c);});
@@ -3497,9 +3501,19 @@ function cmd(c){
   else if(c==='link'){var u=prompt('Endereço do link (comece com https://):','https://');if(u)document.execCommand('createLink',false,u);}
   else if(c==='table'){document.execCommand('insertHTML',false,'<table><tbody><tr><th>Coluna 1</th><th>Coluna 2</th><th>Coluna 3</th></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table><p></p>');}
   else if(c==='img')pickImg();
+  else if(c==='imgs')imgsDlg();
   else if(c==='restore')restoreEl();
   else if(c==='save')savePage();
   else if(c==='exit')setMode(false);}
+function pickFile(maxW,cb){var inp=document.createElement('input');inp.type='file';inp.accept='image/png,image/jpeg,image/gif,image/webp';
+  inp.onchange=function(){var f=inp.files[0];if(!f)return;var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){
+    var W=Math.min(maxW,im.width),H=Math.round(im.height*W/im.width),cv=document.createElement('canvas');cv.width=W;cv.height=H;var cx=cv.getContext('2d');cx.drawImage(im,0,0,W,H);
+    var d=cv.toDataURL('image/jpeg',.88);if(d.length>1.9e6)d=cv.toDataURL('image/jpeg',.7);cb(d);};im.onerror=function(){toast('Não consegui abrir essa imagem.',1);};im.src=fr.result;};fr.readAsDataURL(f);};inp.click();}
+function imgsDlg(){var E=DATA.edits||{};var rows=[['lp','Tela de entrada (fundo grande, antes do login)',1920],['home','Imagem da página Início (logo do clã)',700]];
+  A.open('<div class="cx-m"><h2 id="au-t">Imagens do site</h2>'+rows.map(function(r){return '<div class="cx-v"><span>'+r[1]+(E['img:'+r[0]]?' <em>(trocada)</em>':'')+'</span><span><button type="button" class="pri" data-t="'+r[0]+'">Trocar</button> '+(E['img:'+r[0]]?'<button type="button" data-r="'+r[0]+'">Original</button>':'')+'</span></div>';}).join('')+'<p style="font-size:13px;margin:10px 0 0">Imagens até 1,5 MB (o site reduz sozinho). Fundo largo funciona melhor.</p><div class="au-row"><button type="button" id="cx-c">Fechar</button></div></div>');
+  document.getElementById('cx-c').onclick=A.close;
+  Array.prototype.forEach.call(document.querySelectorAll('.cx-m [data-t]'),function(b){b.onclick=function(){var k=b.dataset.t,mw=k==='lp'?1920:700;pickFile(mw,function(d){toast('Enviando imagem…');api('site/img','POST',{data:d}).then(function(r){if(!r.ok){toast(r.message||'Não foi possível enviar a imagem.',1);return;}api('site/edit','PUT',{key:'img:'+k,html:r.url}).then(function(x){if(x.ok){DATA.edits['img:'+k]=r.url;applyImgs();A.close();toast('Imagem trocada');}else toast(x.message||'Falhou.',1);});});});};});
+  Array.prototype.forEach.call(document.querySelectorAll('.cx-m [data-r]'),function(b){b.onclick=function(){var k=b.dataset.r;api('site/edit','PUT',{key:'img:'+k,html:null}).then(function(x){if(x.ok){delete DATA.edits['img:'+k];applyImgs();A.close();toast('Imagem original restaurada');}else toast(x.message||'Falhou.',1);});};});}
 function pickImg(){var sel=window.getSelection(),rng=sel&&sel.rangeCount?sel.getRangeAt(0):null;
   var inp=document.createElement('input');inp.type='file';inp.accept='image/png,image/jpeg,image/gif,image/webp';
   inp.onchange=function(){var f=inp.files[0];if(!f)return;var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){
