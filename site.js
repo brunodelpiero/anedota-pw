@@ -153,6 +153,18 @@ CREATE TABLE IF NOT EXISTS site_edits (
     const r = db.prepare('INSERT INTO site_pages (grp, title, body, ord, updated_by, updated_at) VALUES (?,?,?,?,?,?)').run(g, t, '<p>Escreva aqui.</p>', Number(n), req.user.display, Date.now());
     res.json({ ok: true, id: Number(r.lastInsertRowid) });
   });
+  const dropPage = (id) => { db.prepare('DELETE FROM site_hist WHERE page_id = ?').run(id); try { db.prepare('DELETE FROM comments WHERE page = ?').run('p' + id); } catch (e) { /* sem comentários */ } db.prepare('DELETE FROM site_pages WHERE id = ?').run(id); };
+  app.delete('/api/site/page/:id', auth, need, editorOnly, (req, res) => {
+    const id = parseInt(req.params.id, 10) || 0;
+    if (!db.prepare('SELECT id FROM site_pages WHERE id = ?').get(id)) return res.status(404).json({ error: 'nao_encontrado' });
+    dropPage(id); res.json({ ok: true });
+  });
+  app.delete('/api/site/group/:id', auth, need, editorOnly, (req, res) => {
+    const id = parseInt(req.params.id, 10) || 0;
+    if (!db.prepare('SELECT id FROM site_groups WHERE id = ?').get(id)) return res.status(404).json({ error: 'nao_encontrado' });
+    for (const p of db.prepare('SELECT id FROM site_pages WHERE grp = ?').all('g:' + id)) dropPage(p.id);
+    db.prepare('DELETE FROM site_groups WHERE id = ?').run(id); res.json({ ok: true });
+  });
   app.put('/api/site/page/:id', auth, need, editorOnly, (req, res) => {
     const id = parseInt(req.params.id, 10) || 0, p = db.prepare('SELECT * FROM site_pages WHERE id = ?').get(id);
     if (!p) return res.status(404).json({ error: 'nao_encontrado' });
