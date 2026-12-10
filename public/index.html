@@ -3481,7 +3481,7 @@ function pickImg(){var sel=window.getSelection(),rng=sel&&sel.rangeCount?sel.get
     api('site/img','POST',{data:d}).then(function(r){if(r.ok){if(rng){sel.removeAllRanges();sel.addRange(rng);}document.execCommand('insertImage',false,r.url);toast('Imagem inserida');}else toast(r.message||'Não foi possível enviar a imagem.',1);});};im.src=fr.result;};fr.readAsDataURL(f);};inp.click();}
 
 /* ---------- carga ---------- */
-function reload(cb){api('site').then(function(d){if(!d||!d.groups){return;}DATA=d;buildNav();applyEdits();if(edOn){setMode(true,1);}
+function reload(cb){api('site/all').then(function(d){if(!d||!d.groups){return;}DATA=d;buildNav();applyEdits();if(edOn){setMode(true,1);}
   var id=pid();if(id){if(!(DATA.pages||[]).some(function(p){return p.id===id;})){location.hash='inicio';}else{window.dispatchEvent(new Event('hashchange'));}}
   if(cb)cb();});}
 var prev=window.apwPageShown;

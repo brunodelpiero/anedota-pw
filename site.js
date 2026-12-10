@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS site_edits (
   const groupRef = (g) => (/^b:.{1,40}$/.test(g) || (/^g:\d+$/.test(g) && db.prepare('SELECT id FROM site_groups WHERE id = ?').get(Number(g.slice(2))))) ? g : null;
 
   // ---------- leitura (todos) ----------
-  app.get('/api/site', auth, (req, res) => {
+  app.get('/api/site/all', auth, (req, res) => {
     const ed = isEditor(req.user);
     const groups = db.prepare('SELECT id, title, ord, hidden FROM site_groups ORDER BY ord, id').all().filter((g) => ed || !g.hidden).map((g) => ({ id: g.id, title: g.title, hidden: !!g.hidden }));
     const pages = db.prepare('SELECT id, grp, title, ord, hidden FROM site_pages ORDER BY ord, id').all().filter((p) => ed || !p.hidden).map((p) => ({ id: p.id, grp: p.grp, title: p.title, hidden: !!p.hidden }));
