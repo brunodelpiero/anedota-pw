@@ -253,9 +253,9 @@ function auth(req, res, next) {
 }
 const need = (req, res, next) => (req.user ? next() : res.status(401).json({ error: 'nao_autenticado' }));
 
-const USER_RE = /^[A-Za-z0-9_]{6,16}$/;
+const USER_RE = /^[A-Za-z0-9_]{3,16}$/;
 function validCreds(u, p) {
-  if (typeof u !== 'string' || !USER_RE.test(u)) return 'Usuário: de 6 a 16 caracteres (letras, números e _).';
+  if (typeof u !== 'string' || !USER_RE.test(u)) return 'Usuário: de 3 a 16 caracteres (letras, números e _).';
   if (typeof p !== 'string' || p.length < 1 || p.length > 128) return 'Informe uma senha (até 128 caracteres).';
   return null;
 }
