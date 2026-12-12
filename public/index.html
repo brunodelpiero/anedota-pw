@@ -2918,6 +2918,32 @@ h2.sec{color:#14110a;border-bottom:1px solid var(--line);padding-bottom:6px}
 details.g,.row,.tbl,.mp-list,#mp-svg,.note{border-color:var(--line)}
 details.g{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
 details.g[open]{border-color:#d9ad4f}
+/* ===== Reino Oriental: tópicos coloridos e mais legíveis ===== */
+#tab-reino details.g{--c:#e0953a;--bg:#fff6e8;margin-bottom:16px;border:1px solid var(--line);border-left:7px solid var(--c);border-radius:14px;background:var(--surface);overflow:hidden}
+#tab-reino details.g:nth-of-type(6n+2){--c:#3d9bd1;--bg:#eaf5fc}
+#tab-reino details.g:nth-of-type(6n+3){--c:#4daa6a;--bg:#eaf7ee}
+#tab-reino details.g:nth-of-type(6n+4){--c:#b36bd4;--bg:#f6edfb}
+#tab-reino details.g:nth-of-type(6n+5){--c:#d9566b;--bg:#fdedf0}
+#tab-reino details.g:nth-of-type(6n+6){--c:#2fa6a0;--bg:#e7f6f5}
+#tab-reino details.g[open]{border-color:var(--c);box-shadow:0 4px 16px rgba(60,40,10,.12)}
+#tab-reino details.g>summary{padding:16px 20px;background:var(--bg);gap:4px 16px}
+#tab-reino details.g>summary h3{font-size:20px;line-height:1.35;color:#2a1b05}
+#tab-reino details.g>summary .cnt{font-size:14px;line-height:1.5}
+#tab-reino details.g[open]>summary{border-bottom:3px solid var(--c)}
+#tab-reino .pad{padding:20px 24px 24px;border-top:0}
+#tab-reino .pad h4{margin:28px 0 12px;padding:9px 14px;font:700 16px var(--display);color:#2a1b05;background:var(--bg);border-left:5px solid var(--c);border-radius:0 10px 10px 0}
+#tab-reino .pad h4:first-child{margin-top:0}
+#tab-reino .pad p{margin:0 0 14px;line-height:1.75}
+#tab-reino .pad .steps{counter-reset:st;gap:12px;margin:6px 0 10px;font-size:16px;line-height:1.75}
+#tab-reino .pad .steps li{counter-increment:st;padding:2px 0 2px 44px;position:relative}
+#tab-reino .pad .steps li::before{counter-reset:none;content:counter(st);position:absolute;left:0;top:3px;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font:700 14px var(--display);display:flex;align-items:center;justify-content:center;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+#tab-reino .pad .steps li+li{border-top:1px dashed var(--line);padding-top:12px}
+#tab-reino .pad .steps li+li::before{top:13px}
+#tab-reino .xy{background:var(--bg);border:1px solid var(--c);color:#2a1b05;border-radius:8px;padding:1px 8px;margin:0 1px}
+#tab-reino .note{padding:12px 16px;border-left:5px solid #d9ad4f;border-radius:0 10px 10px 0;background:var(--surface);line-height:1.7;margin:0 0 18px}
+#tab-reino .pad .tbl{margin:8px 0 18px}
+#tab-reino .ro-sec b{color:#2a1b05}
+@media(max-width:600px){#tab-reino .pad{padding:16px 14px 18px}#tab-reino .pad .steps li{padding-left:38px}#tab-reino .pad .steps li::before{width:26px;height:26px;font-size:13px}}
 details.g>summary h3{color:#4a3510}
 .tabs{border-bottom:1px solid #d9ad4f}
 .tabs button{font-family:var(--display);letter-spacing:0;color:#14110a;background:transparent}
