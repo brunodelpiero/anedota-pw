@@ -2266,13 +2266,15 @@ root.addEventListener('click',function(e){
 .mx-cond{margin-top:22px}
 .mx-cond h3{margin:0 0 6px;font-size:18px}
 .mx-cond .lead{margin:0 0 12px;color:var(--muted)}
-.mx-cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
-.mx-cc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.mx-cg{display:flex;flex-direction:column;gap:8px}
+.mx-cc{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface);display:grid;grid-template-columns:150px 1fr auto;gap:4px 16px;align-items:center}
+.mx-cc .hd{display:flex;flex-direction:column;gap:3px}
+@media(max-width:760px){.mx-cc{grid-template-columns:1fr}}
 .mx-cc.done{border-color:#2f9a60}
 .mx-cc h4{margin:0;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .mx-cc .co{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
 .mx-cc p{margin:0;font-size:14px;line-height:1.5}
-.mx-cc .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.mx-cc .bt{display:flex;gap:6px;flex-wrap:wrap}
 .mx-cc .bt button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:8px;padding:5px 10px;cursor:pointer}
 .mx-cc .bt button.on{background:linear-gradient(#5fd08a,#2f9a60);border-color:#2f9a60;color:#052713}
 .mx-yy{border-left:4px solid #c79a3d;background:var(--surface);padding:10px 12px;border-radius:0 10px 10px 0;margin:0 0 12px;font-size:14px;line-height:1.5}
@@ -2333,7 +2335,7 @@ root.addEventListener('click',function(e){
 .mx-types label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
 .mx-types .c{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
 .mx-box select,.mx-box input[type=search]{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;margin-top:4px}
-.mx-list{max-height:320px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:14px;align-content:start}
+.mx-list{max-height:190px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:14px;align-content:start}
 .mx-row{display:flex;gap:8px;align-items:center;padding:5px 4px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
 .mx-row.sel{background:rgba(127,127,127,.18)}
 .mx-row svg{width:18px;height:18px;flex:none}
@@ -2453,8 +2455,8 @@ var COND=[['rel_r',27,'Fica numa caverna. A entrada é escondida atrás das árv
 function condIdx(c,n){for(var i=0;i<DATA.length;i++){var d=DATA[i];if(d[0]===c&&d[5]&&d[5].indexOf('#'+n)===0&&(d[5].length===String('#'+n).length||d[5].charAt(String('#'+n).length)===' '))return i;}return -1;}
 function focusPt(i){if(R[i]!==reg)setReg(R[i]);sel=i;var d=DATA[i];view.k=Math.max(view.k,view.k0*4);var e2=ext();view.tx=view.w/2-(d[2]-e2.x0)*view.k;view.ty=view.h/2-(e2.y1-d[3])*view.k;draw();try{wrap.scrollIntoView({behavior:'smooth',block:'center'});}catch(x){}}
 var showCD=false;
-function condDraw(){var h='',nd=0;COND.forEach(function(c){var i=condIdx(c[0],c[1]);if(i<0)return;var d=DATA[i],dn=!!done[id(i)];if(dn&&!showCD){nd++;return;}
- h+='<div class="mx-cc'+(dn?' done':'')+'"><h4>'+icon(c[0],20)+'<span>'+(c[0]==='rel_r'?'Raiz':'Cauda')+' #'+c[1]+'</span></h4><div class="co">Relíquia em x '+d[2]+', y '+d[3]+' · altura '+d[4]+'</div><p>'+c[2]+'</p><div class="bt"><button type="button" data-a="go" data-i="'+i+'">Ver no mapa</button><button type="button" data-a="cp" data-i="'+i+'">Copiar</button><button type="button" data-a="dn" data-i="'+i+'" class="'+(dn?'on':'')+'" aria-pressed="'+dn+'">'+(dn?'✔ ':'')+'Coletado</button></div></div>';});
+function condDraw(){var h='',nd=0;COND.slice().sort(function(a,b){return a[1]-b[1];}).forEach(function(c){var i=condIdx(c[0],c[1]);if(i<0)return;var d=DATA[i],dn=!!done[id(i)];if(dn&&!showCD){nd++;return;}
+ h+='<div class="mx-cc'+(dn?' done':'')+'"><div class="hd"><h4>'+icon(c[0],20)+'<span>'+(c[0]==='rel_r'?'Raiz':'Cauda')+' #'+c[1]+'</span></h4><div class="co">x '+d[2]+', y '+d[3]+' · altura '+d[4]+'</div></div><p>'+c[2]+'</p><div class="bt"><button type="button" data-a="go" data-i="'+i+'">Ver no mapa</button><button type="button" data-a="cp" data-i="'+i+'">Copiar</button><button type="button" data-a="dn" data-i="'+i+'" class="'+(dn?'on':'')+'" aria-pressed="'+dn+'">'+(dn?'✔ ':'')+'Coletado</button></div></div>';});
  var g=$('mx-cg');if(g)g.innerHTML=h||'<p class="lead">Todas as relíquias especiais já foram coletadas.</p>';var b=$('mx-csd');if(b){b.hidden=!(nd||showCD);b.textContent=showCD?'Ocultar coletadas':'Mostrar coletadas ('+nd+')';}}
 $('mx-csd').onclick=function(){showCD=!showCD;condDraw();};
 $('mx-cg').addEventListener('click',function(e){var b=e.target.closest('button[data-a]');if(!b)return;var i=+b.dataset.i,a=b.dataset.a;
