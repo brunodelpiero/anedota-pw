@@ -2244,7 +2244,6 @@ root.addEventListener('click',function(e){
   <div class="mx-mapw" id="mx-mapw">
    <svg id="mx-svg" tabindex="0" role="img" aria-label="Mapa interativo"></svg>
    <div class="mx-zoom"><button type="button" id="mx-zi" aria-label="Aproximar">+</button><button type="button" id="mx-zo" aria-label="Afastar">−</button><button type="button" id="mx-zf" aria-label="Ajustar ao mapa" title="Ajustar">⤢</button></div>
-   <div class="mx-leg" id="mx-leg" aria-label="Legenda"></div>
    <div class="mx-pop" id="mx-pop" hidden></div>
    <div class="mx-coord" id="mx-coord">x, y</div>
   </div>
@@ -2257,7 +2256,10 @@ root.addEventListener('click',function(e){
    </section>
   </aside>
  </div>
- <section class="mx-box mx-pts" style="margin-top:12px"><h3>Pontos <span id="mx-n"></span> <button type="button" id="mx-sd" class="mx-btn" hidden></button></h3><div class="mx-list" id="mx-list"></div></section>
+ <div class="mx-low">
+ <section class="mx-box mx-pts"><h3>Pontos <span id="mx-n"></span> <button type="button" id="mx-sd" class="mx-btn" hidden></button></h3><div class="mx-list" id="mx-list"></div></section>
+ <section class="mx-box mx-pg" aria-labelledby="mx-pg-t"><h3 id="mx-pg-t">Progresso e legenda</h3><div id="mx-pgb"></div></section>
+</div>
  <p class="note" id="mx-note">Ícones de baú, desafio e relíquias vêm do próprio jogo (prints enviados pelo autor do site); chefe e NPC são ícones originais. Os pontos vêm das coordenadas dos guias do Reino Oriental (baús, relíquias, mini desafios e chefes). O fundo é o mapa do próprio jogo (x horizontal, y vertical; altura entre parênteses). Arraste para mover, use a roda do mouse ou os botões +/− para aproximar. O progresso fica salvo neste navegador.</p>
 <section class="mx-cond" id="mx-cond" aria-labelledby="mx-cond-t"><h3 id="mx-cond-t">Como coletar as relíquias de Condição Especial <button type="button" id="mx-csd" class="mx-btn" hidden style="font-size:12px;padding:3px 10px;margin-left:8px"></button></h3><p class="lead">Estas relíquias não ficam em campo aberto: exigem entrada escondida, uma história concluída ou cuidado extra. Use <b>Ver no mapa</b> para localizar e marque <b>Coletado</b> depois de pegar.</p><div class="mx-yy" id="mx-yy"><b>Labirinto preto e branco (Yin-Yang).</b> As paredes são pretas e brancas, e só dá para atravessar a parede da cor ativa. Para trocar a cor, escave uma esfera Yin-Yang e aperte <b>Espaço</b> quando o marcador estiver na cor que você quer (branco ou preto) na faixa que aparece na tela.</div><div class="mx-cg" id="mx-cg"></div></section>
 </main>
@@ -2304,9 +2306,7 @@ root.addEventListener('click',function(e){
 #mx-svg .mk.sel .ring{opacity:1}
 .mx-zoom{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:4px}
 .mx-zoom button{width:32px;height:32px;border:1px solid var(--line);border-radius:6px;background:rgba(20,24,32,.92);color:#fff;font-size:18px;line-height:1;cursor:pointer}
-.mx-leg{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 10px;background:rgba(20,24,32,.88);color:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;max-width:calc(100% - 20px)}
-.mx-leg span{display:inline-flex;align-items:center;gap:4px}
-.mx-leg svg,.mx-types svg{width:18px;height:18px;flex:none}
+.mx-types svg{width:18px;height:18px;flex:none}
 .mx-coord{position:absolute;right:10px;bottom:10px;background:rgba(20,24,32,.88);color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;font-variant-numeric:tabular-nums}
 .mx-pop{position:absolute;z-index:3;min-width:190px;max-width:260px;background:rgba(20,24,32,.97);color:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 .mx-pop b{display:block;margin-bottom:2px}
@@ -2335,7 +2335,21 @@ root.addEventListener('click',function(e){
 .mx-types label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
 .mx-types .c{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
 .mx-box select,.mx-box input[type=search]{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;margin-top:4px}
-.mx-pts{max-width:820px}
+.mx-low{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:12px}
+.mx-pts{flex:1 1 560px;max-width:820px;min-width:0}
+.mx-pg{flex:1 1 300px;max-width:420px;min-width:0}
+.mx-pg .pg-t{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:13px;color:var(--muted)}
+.mx-pg .pg-t b{font-size:26px;line-height:1;color:var(--text,inherit);font-variant-numeric:tabular-nums}
+.mx-pg .pg-t em{font-style:normal;font-weight:700;font-size:15px;color:#2f9a60}
+.mx-pg .pg-bar{height:8px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden}
+.mx-pg .pg-bar i{display:block;height:100%;border-radius:99px;background:var(--c,#2f9a60);transition:width .35s ease}
+.mx-pg .pg-all{margin:8px 0 12px;font-size:12px;color:var(--muted)}
+.mx-pg .pg-r{padding:7px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:22px 1fr auto;gap:2px 8px;align-items:center;font-size:13px}
+.mx-pg .pg-r svg,.mx-pg .pg-r img{width:20px;height:20px;flex:none}
+.mx-pg .pg-r .pg-c{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;white-space:nowrap}
+.mx-pg .pg-r .pg-bar{grid-column:2 / 4;height:5px}
+.mx-pg .pg-r.ok .pg-c{color:#2f9a60;font-weight:700}
+.mx-pg .pg-hint{margin:10px 0 0;font-size:12px;line-height:1.45;color:var(--muted)}
 .mx-list{max-height:320px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:14px;align-content:start}
 .mx-row{display:flex;gap:8px;align-items:center;padding:5px 4px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
 .mx-row.sel{background:rgba(127,127,127,.18)}
@@ -2464,8 +2478,24 @@ $('mx-cg').addEventListener('click',function(e){var b=e.target.closest('button[d
  if(a==='go')focusPt(i);
  else if(a==='dn'){if(done[id(i)])delete done[id(i)];else done[id(i)]=1;save();draw();}
  else if(a==='cp'){var t=DATA[i][2]+','+DATA[i][3];var ok=function(){b.textContent='Copiado ✓';setTimeout(function(){b.textContent='Copiar';},1400);};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,function(){});}});
-var _draw0=draw;draw=function(){_draw0();condDraw();};
-var lg='';CATS.forEach(function(c){lg+='<span>'+icon(c[0],16)+c[1]+'</span>';});$('mx-leg').innerHTML=lg;
+
+/* Painel Progresso e legenda: ícone + nome de cada categoria (legenda) com contagem e barra de coletados. */
+var _pgLast='';
+function pv(a,b){return b?a*100/b:0;}
+function pct(a,b){var v=pv(a,b);return v>0&&v<10?(Math.round(v*10)/10).toString().replace('.',','):String(Math.round(v));}
+function pgBar(a,b,c){return '<div class="pg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+b+'" aria-valuenow="'+a+'"'+(c?' style="--c:'+c+'"':'')+'><i style="width:'+pv(a,b)+'%"></i></div>';}
+function pgDraw(){
+ var tot=0,dn=0,gt=0,gd=0,cnt={},cd={};
+ for(var i=0;i<DATA.length;i++){var k=DATA[i][0],ok=!!done[id(i)];gt++;if(ok)gd++;if(!inReg(i))continue;tot++;cnt[k]=(cnt[k]||0)+1;if(ok){dn++;cd[k]=(cd[k]||0)+1;}}
+ var rn=REG.filter(function(r){return r[0]===reg;})[0][1];
+ var h='<div class="pg-t"><span>'+rn+'<br><b>'+dn+' / '+tot+'</b></span><em>'+pct(dn,tot)+'%</em></div>'+pgBar(dn,tot)+'<div class="pg-all">Todas as regiões: '+gd+' de '+gt+' ('+pct(gd,gt)+'%)</div>';
+ CATS.forEach(function(c){var n=cnt[c[0]];if(!n)return;var d=cd[c[0]]||0;
+  h+='<div class="pg-r'+(d===n?' ok':'')+'">'+icon(c[0],20)+'<span>'+c[1]+'</span><span class="pg-c">'+(d===n?'✔ ':'')+d+' / '+n+'</span>'+pgBar(d,n,c[2])+'</div>';});
+ h+='<p class="pg-hint">Marque “Coletado” no ponto do mapa ou na lista. Pontos coletados ficam esmaecidos no mapa. O progresso fica salvo neste navegador.</p>';
+ if(h!==_pgLast){_pgLast=h;$('mx-pgb').innerHTML=h;}
+}
+var _draw0=draw;draw=function(){_draw0();condDraw();pgDraw();};
+
 regBtns();
 var started=false;
 function start(){if(wrap.offsetWidth>0){fit();draw();started=true;}}
