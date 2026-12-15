@@ -2591,7 +2591,10 @@ root.addEventListener('click',function(e){
 #mx-svg .gt{fill:rgba(255,255,255,.35);font-size:10px}
 #mx-svg .mk{cursor:pointer}
 #mx-svg .mk.done{opacity:.35}
-#mx-svg .mk image,#mx-svg .mk svg{filter:drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 1px 2px rgba(0,0,0,.55))!important}
+#mx-svg .mk .aura{fill:url(#mxaura);pointer-events:none;transform-box:fill-box;transform-origin:center;animation:mxPulse 2.2s ease-in-out infinite}
+@keyframes mxPulse{0%,100%{opacity:.55;transform:scale(.82)}50%{opacity:1;transform:scale(1.18)}}
+@media(prefers-reduced-motion:reduce){#mx-svg .mk .aura{animation:none;opacity:.8}}
+#mx-svg .mk.done .aura{animation:none;opacity:.25}
 #mx-svg .mk .ring{fill:none;stroke:#fff;stroke-width:2.5;opacity:0}
 #mx-svg .mk.sel .ring{opacity:1}
 .mx-zoom{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:4px}
@@ -2701,7 +2704,7 @@ function inReg(i){return R[i]===reg;}
 function vis(i){var d=DATA[i];if(!inReg(i)||!on[d[0]])return false;if(mode==='pend'&&done[id(i)])return false;if(grp&&d[1]!==grp)return false;
  if(q){var t=(d[2]+','+d[3]+' '+d[2]+', '+d[3]+' '+d[1]+' '+d[5]+' '+nm[d[0]]).toLowerCase();if(t.indexOf(q)<0)return false;}return true;}
 function draw(){
- var e=ext(),h='',b=BG[reg];
+ var e=ext(),h='<defs><radialGradient id="mxaura"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".45" stop-color="#f0c466" stop-opacity=".65"/><stop offset="1" stop-color="#f0c466" stop-opacity="0"/></radialGradient></defs>',b=BG[reg];
  if(b){var a=W2S(b.x0,b.y1),c=W2S(b.x1,b.y0);h+='<image href="'+b.src+'" x="'+a[0]+'" y="'+a[1]+'" width="'+(c[0]-a[0])+'" height="'+(c[1]-a[1])+'" preserveAspectRatio="none"/>';}
  else{var a2=W2S(e.x0,e.y1),c2=W2S(e.x1,e.y0);h+='<rect x="'+a2[0]+'" y="'+a2[1]+'" width="'+(c2[0]-a2[0])+'" height="'+(c2[1]-a2[1])+'" fill="#131a24" stroke="rgba(255,255,255,.2)"/>';
   var st=view.k>=6?10:view.k>=2.6?20:50;
@@ -2710,7 +2713,7 @@ function draw(){
  var order=[],n=0;
  for(var i=0;i<DATA.length;i++)if(vis(i))order.push(i);
  order.forEach(function(i){var d=DATA[i],p=W2S(d[2],d[3]),s=(d[0]==='boss'||d[0]==='npc')?1.25:1,z=Math.max(14,Math.min(26,view.k*5))*s;
-  h+='<g class="mk'+(done[id(i)]?' done':'')+(i===sel?' sel':'')+'" data-i="'+i+'" transform="translate('+p[0]+','+p[1]+')"><title>'+nm[d[0]]+' · '+d[2]+', '+d[3]+(d[4]!=null?' ('+d[4]+')':'')+'</title><circle class="ring" r="'+(z*0.8)+'"/>'+mark(d[0],z,d[1])+'</g>';});
+  h+='<g class="mk'+(done[id(i)]?' done':'')+(i===sel?' sel':'')+'" data-i="'+i+'" transform="translate('+p[0]+','+p[1]+')"><title>'+nm[d[0]]+' · '+d[2]+', '+d[3]+(d[4]!=null?' ('+d[4]+')':'')+'</title><circle class="aura" r="'+(z*1.05)+'" style="animation-delay:-'+((n++%9)*0.25).toFixed(2)+'s"/><circle class="ring" r="'+(z*0.8)+'"/>'+mark(d[0],z,d[1])+'</g>';});
  svg.innerHTML=h;
  side(order);placePop();
 }
