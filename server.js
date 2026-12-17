@@ -241,13 +241,14 @@ function clearSessionCookie(res) {
 function newSession(res, userId) {
   const token = crypto.randomBytes(32).toString('base64url');
   q.insSess.run(sha(token), userId, Date.now() + SESSION_DAYS * 86400e3);
+  try { db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').run(Date.now(), userId); } catch (e) { /* ignore */ }
   setSessionCookie(res, token);
 }
 function auth(req, res, next) {
   const t = parseCookies(req).apw_sid;
   if (t) {
     const h = sha(t); const s = q.getSess.get(h);
-    if (s && s.expires_at > Date.now()) { const u = q.userById.get(s.user_id); if (u) { req.user = u; req.sessHash = h; const nw = Date.now(); if (!u.last_seen || nw - u.last_seen > 600e3) { try { db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').run(nw, u.id); u.last_seen = nw; } catch (e) { /* ignore */ } } return next(); } }
+    if (s && s.expires_at > Date.now()) { const u = q.userById.get(s.user_id); if (u) { req.user = u; req.sessHash = h; const nw = Date.now(); if (!u.last_seen || nw - u.last_seen > 120e3) { try { db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').run(nw, u.id); u.last_seen = nw; } catch (e) { /* ignore */ } } return next(); } }
   }
   req.user = null; next();
 }

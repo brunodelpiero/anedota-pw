@@ -168,7 +168,9 @@ CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, 
   // usuários
   app.get('/api/dev/users', auth, need, dev, (req, res) => {
     const s = String(req.query.q || '').trim().slice(0, 16).replace(/[%_]/g, '');
-    const rows = db.prepare("SELECT id, username, display, role, created_at, last_seen FROM users WHERE (? = '' OR username LIKE ?) ORDER BY COALESCE(last_seen, created_at) DESC LIMIT 60").all(s, '%' + s + '%');
+    const col = req.query.sort === 'last' ? 'COALESCE(last_seen, created_at)' : 'created_at';
+    const dir = req.query.dir === 'asc' ? 'ASC' : 'DESC';
+    const rows = db.prepare("SELECT id, username, display, role, created_at, last_seen FROM users WHERE (? = '' OR username LIKE ?) ORDER BY " + col + ' ' + dir + ', id ' + dir + ' LIMIT 500').all(s, '%' + s + '%');
     res.json({ users: rows.map((u) => ({ id: u.id, user: u.display, role: roleOf(u.username, u.role), created: u.created_at, last: u.last_seen || u.created_at })) });
   });
   app.post('/api/dev/users/:id/delete', auth, need, dev, (req, res) => {

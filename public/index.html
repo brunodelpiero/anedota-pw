@@ -3899,6 +3899,7 @@ window.addEventListener('hashchange',tick);
 #pn input[type=text],#pn input[type=number],#pn input[type=password],#pn select,#pn textarea{font:inherit;box-sizing:border-box;padding:7px 9px;border-radius:8px;border:1px solid var(--seal);background:var(--surface);color:var(--ink);max-width:100%}
 #pn textarea{width:100%;min-height:90px}
 #pn table{width:100%;border-collapse:collapse;font-size:13px}
+#pn th button.srt{padding:2px 6px;font-size:12px;font-weight:700;white-space:nowrap}
 #pn td,#pn th{padding:6px 5px;border-bottom:1px solid rgba(150,120,60,.3);text-align:left;vertical-align:top}
 #pn .pn-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
 #pn .pn-m{color:var(--muted);font-size:12px}
@@ -3920,6 +3921,8 @@ function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function fmt(t){if(!t)return '—';var d=new Date(t);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
 function ago(t){var d=Math.floor((Date.now()-t)/86400e3);return d<=0?'hoje':d+' d';}
+function lastTxt(t){var d=Math.floor((Date.now()-t)/86400e3);return d<=0?'hoje, '+new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):(d===1?'ontem, ':fmt(t).slice(0,10)+', ')+new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+var USR={s:'created',d:'desc'};
 var RL={dev:'DEV',marechal:'Marechal',general:'General',major:'Major'};
 
 /* ---------- presença ---------- */
@@ -3985,8 +3988,9 @@ function cfg(){A.api('dev/settings').then(function(r){var s=r.settings||{};
  $('c-go').onclick=function(){if(!confirm('Apagar agora todas as contas inativas? Isso não pode ser desfeito.'))return;A.api('dev/clean','POST',{}).then(function(x){$('c-out').textContent=x.count+' conta(s) apagada(s).';});};});}
 
 function usr(){body('<div class="pn-row"><input type="text" id="u-q" placeholder="Buscar usuário" maxlength="16"><button type="button" id="u-s">Buscar</button></div><div id="u-l">Carregando…</div>');
- function load(){A.api('dev/users?q='+encodeURIComponent($('u-q').value)).then(function(r){var l=$('u-l');if(!l)return;
-  l.innerHTML='<table><tr><th>Usuário</th><th>Cargo</th><th>Criada</th><th>Último acesso</th><th></th></tr>'+(r.users||[]).map(function(u){return '<tr><td>'+esc(u.user)+'</td><td>'+esc(RL[u.role]||'—')+'</td><td>'+fmt(u.created)+'</td><td>'+ago(u.last)+'</td><td><button type="button" data-p="'+u.id+'">Senha</button> '+(u.role==='dev'?'':'<button type="button" class="bad" data-d="'+u.id+'" data-n="'+esc(u.user)+'">Excluir</button>')+'</td></tr>';}).join('')+'</table><div class="pn-m">Cargos são dados em “Equipe”, no menu da sua conta.</div>';
+ function load(){A.api('dev/users?q='+encodeURIComponent($('u-q').value)+'&sort='+USR.s+'&dir='+USR.d).then(function(r){var l=$('u-l');if(!l)return;
+  l.innerHTML='<table><tr><th>Usuário</th><th>Cargo</th><th><button type="button" class="srt'+(USR.s==='created'?' on':'')+'" data-s="created">Criada '+(USR.s==='created'?(USR.d==='desc'?'▼':'▲'):'⇅')+'</button></th><th><button type="button" class="srt'+(USR.s==='last'?' on':'')+'" data-s="last">Último acesso '+(USR.s==='last'?(USR.d==='desc'?'▼':'▲'):'⇅')+'</button></th><th></th></tr>'+(r.users||[]).map(function(u){return '<tr><td>'+esc(u.user)+'</td><td>'+esc(RL[u.role]||'—')+'</td><td>'+fmt(u.created)+'</td><td>'+lastTxt(u.last)+'</td><td><button type="button" data-p="'+u.id+'">Senha</button> '+(u.role==='dev'?'':'<button type="button" class="bad" data-d="'+u.id+'" data-n="'+esc(u.user)+'">Excluir</button>')+'</td></tr>';}).join('')+'</table><div class="pn-m">Cargos são dados em “Equipe”, no menu da sua conta.</div>';
+  Array.prototype.forEach.call(l.querySelectorAll('[data-s]'),function(b){b.onclick=function(){var k=b.getAttribute('data-s');if(USR.s===k)USR.d=USR.d==='desc'?'asc':'desc';else{USR.s=k;USR.d='desc';}load();};});
   Array.prototype.forEach.call(l.querySelectorAll('[data-d]'),function(b){b.onclick=function(){if(!confirm('Excluir a conta '+b.getAttribute('data-n')+' e todos os comentários dela?'))return;A.api('dev/users/'+b.getAttribute('data-d')+'/delete','POST',{}).then(load);};});
   Array.prototype.forEach.call(l.querySelectorAll('[data-p]'),function(b){b.onclick=function(){var p=prompt('Nova senha para esta conta (mín. 4 caracteres):');if(!p)return;A.api('dev/users/'+b.getAttribute('data-p')+'/password','POST',{password:p}).then(function(x){alert(x.ok?'Senha alterada. A conta foi desconectada.':(x.message||'Erro'));});};});});}
  $('u-s').onclick=load;$('u-q').onkeydown=function(e){if(e.key==='Enter')load();};load();}
