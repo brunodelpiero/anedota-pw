@@ -1398,32 +1398,35 @@ sc.forEach(function(s){var b2=s.querySelectorAll(".in-b2"),p=s.querySelectorAll(
 <p class="sm-leg"><i class="o"></i> destaque laranja <i class="r"></i> destaque vermelho <i class="w"></i> genérico</p>
 </aside>
 <div class="sm-main">
-<div class="sm-slots">
-<div class="sm-slot sm-eq"><span class="sm-ic" id="sm-eqi"></span><div><small>Equipamento</small><b id="sm-nm">Escolha um equipamento</b><span id="sm-lv">+0</span></div></div>
-<div class="sm-slot"><span class="sm-ic" id="sm-imi"></span><div><small>Pedra Imortal</small><b id="sm-imo">×1</b><em>gasta em toda tentativa</em></div></div>
-<div class="sm-slot"><span class="sm-ic" id="sm-spi"></span><div><small>Pedra de apoio</small><b id="sm-spn">Nenhuma</b></div></div>
-<div class="sm-slot"><span class="sm-ic" id="sm-pei"></span><div><small>Pérola do Dragão</small><b id="sm-pen">Nenhuma</b></div></div>
+<div class="aw" id="aw">
+<div class="aw-t"><span>Aprimorar</span></div>
+<div class="aw-b">
+<div class="aw-r1"><span class="sm-ic" id="sm-eqi"></span><div class="aw-bar"><b id="sm-nm">Escolha um equipamento</b><span id="sm-lv"></span></div></div>
+<div class="aw-r"><label>Efeitos:</label><div class="aw-ef"><div>Nível <b id="sm-to">-</b></div><div>Bônus do refino <b id="sm-mu">-</b></div></div></div>
+<div class="aw-r"><label>Taxa de</label><span class="aw-pc" id="sm-ch">-</span></div>
+<div class="aw-r"><label>Pedras Imortais:</label><span class="aw-sl s" id="sm-imi"></span><div class="aw-bar b2"><b id="sm-imo">1/1</b></div></div>
+<div class="aw-r"><label>Materiais:</label><span class="aw-sl" id="sm-mi"></span><div class="aw-bar b2"><b id="sm-mn"></b></div></div>
+<div class="aw-r"><label>Registro</label></div>
+<ol class="aw-log" id="sm-log" aria-live="polite"></ol>
+<div class="aw-c"><button type="button" class="aw-btn big" id="sm-go">Refinar</button></div>
+<p class="aw-h" id="sm-pn"></p>
+<p class="aw-f" id="sm-fa"></p>
+<div class="aw-c"><button type="button" class="aw-btn" id="sm-rs">Cancelar</button></div>
 </div>
-<div class="sm-grp"><small>Pedra de apoio</small><div class="sm-chips" id="sm-sup"></div></div>
-<div class="sm-grp"><small>Pérolas do Dragão</small><div class="sm-chips sm-pe" id="sm-pe"></div><p class="sm-hint" id="sm-pn"></p></div>
-<div class="sm-info">
-<div><small>Chance de sucesso</small><b id="sm-ch">-</b></div>
-<div><small>Indo para</small><b id="sm-to">-</b></div>
-<div><small>Bônus do nível</small><b id="sm-mu">-</b></div>
-<div class="sm-w"><small>Se falhar</small><b id="sm-fa">-</b></div>
 </div>
+<div class="sm-mats">
+<div class="sm-grp"><small>Materiais: clique para colocar no slot (clique de novo para tirar)</small>
+<div class="sm-chips" id="sm-sup"></div><div class="sm-chips sm-pe" id="sm-pe"></div></div>
+</div>
+<div class="sm-sim">
 <div class="sm-act">
-<button type="button" class="sm-go" id="sm-go">Refinar</button>
 <label>Nível atual <select id="sm-cur"></select></label>
 <label>Até <select id="sm-tg"></select></label>
 <button type="button" id="sm-auto">Refinar até o alvo</button>
 <button type="button" id="sm-est">Estimar (1000 simulações)</button>
-<button type="button" id="sm-rs">Zerar</button>
 </div>
 <p class="sm-est" id="sm-es" aria-live="polite"></p>
-<div class="sm-cols">
-<div><h5>Gasto até agora</h5><ul class="sm-tot" id="sm-tot"></ul></div>
-<div><h5>Últimas tentativas</h5><ol class="sm-log" id="sm-log" aria-live="polite"></ol></div>
+<h5>Gasto até agora</h5><ul class="sm-tot" id="sm-tot"></ul>
 </div>
 </div>
 </div>
@@ -1431,6 +1434,31 @@ sc.forEach(function(s){var b2=s.querySelectorAll(".in-b2"),p=s.querySelectorAll(
 <p class="rf-in sm-note">Usa as mesmas chances e regras de falha da aba Chances e pedras. O simulador aplica uma pedra de apoio <b>ou</b> uma pérola por tentativa. Armas gastam 2 Pedras Imortais por tentativa; armaduras, elmos e acessórios gastam 1. A lista traz os equipamentos que já aparecem nas abas Armas, Armaduras e Acessórios; para qualquer outra peça, use as opções genéricas do topo.</p>
 </div>
 <style>
+.aw{max-width:470px;margin:0 auto;border:3px solid #7a6a47;border-radius:10px;background:linear-gradient(#3a3022,#241c13);box-shadow:inset 0 0 0 2px #1a130b,0 6px 18px rgba(0,0,0,.45);font-family:"Arial Narrow",Arial,sans-serif;color:#d9cfae}
+.aw-t{text-align:center;margin:-3px -3px 0;padding:8px;background:linear-gradient(#566d68,#34443f);border-radius:9px 9px 0 0;border-bottom:2px solid #7a6a47;color:#e4f1ee;font:700 20px "Arial Narrow",Arial,sans-serif;text-shadow:0 1px 2px #000}
+.aw-b{padding:14px 18px 16px}
+.aw-r1{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.aw-bar{flex:1;display:flex;justify-content:space-between;align-items:center;min-height:30px;padding:3px 9px;background:#14100a;border:1px solid #4a3d28;border-radius:3px;font-size:15px;min-width:0}
+.aw-bar b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.aw-bar.b2{max-width:220px;flex:none;width:100%}
+.aw-bar #sm-lv{color:#6fe06f;font-weight:700;margin-left:6px;flex:none}
+.aw-r{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:15px}
+.aw-r>label{width:118px;flex:none;font-weight:700;color:#e9e1c4}
+.aw-ef{font-size:15px;line-height:1.5}.aw-ef b{color:#6fe06f}
+.aw-pc{color:#e9e1c4;font-size:15px}
+.aw-sl{display:flex;align-items:center;justify-content:center;width:50px;height:50px;flex:none;background:#14100a;border:2px solid #4a3d28;border-radius:4px}
+.aw-sl.s{width:34px;height:34px;border-width:1px;opacity:1}
+.aw-sl img{width:100%;height:100%;object-fit:contain}
+.aw-log{list-style:none;margin:6px 0 0;padding:8px 10px;height:190px;overflow:auto;background:#14100a;border:1px solid #4a3d28;border-radius:6px;font-size:13.5px;line-height:1.55}
+.aw-log li.ok{color:#8be08b}.aw-log li.no{color:#ff7a6a}
+.aw-c{text-align:center;margin:12px 0 4px}
+.aw-btn{min-width:130px;padding:6px 22px;border:1px solid #9bb7a7;border-radius:16px;background:linear-gradient(#6c9a82,#3f6a55);color:#f0f8f2;font:700 16px "Arial Narrow",Arial,sans-serif;cursor:pointer;text-shadow:0 1px 1px #000}
+.aw-btn.big{min-width:150px;font-size:19px;padding:7px 28px}
+.aw-btn:hover{filter:brightness(1.15)}
+.aw-h{color:#ff5a4a;font-size:13.5px;margin:6px 0 0;min-height:18px}
+.aw-f{color:#b9ad8b;font-size:13px;margin:2px 0 0}
+.sm-mats{max-width:470px;margin:12px auto 0}
+.sm-sim{max-width:470px;margin:12px auto 0}
 .sm{max-width:980px;margin:0 auto}
 .sm-win{border:2px solid #8b6a2b;border-radius:12px;background:linear-gradient(#2a2016,#17110b);box-shadow:0 0 0 2px #1a130b,0 6px 18px rgba(0,0,0,.35);color:#e9dcc0;overflow:hidden}
 .sm-title{text-align:center;font:700 17px var(--display);padding:9px;background:linear-gradient(#4a3720,#2f2214);color:#f4d98a;border-bottom:1px solid #8b6a2b;letter-spacing:.5px}
@@ -1538,16 +1566,16 @@ function draw(){
  if(it){nm.textContent=(it[2]?"★".repeat(it[2])+" ":"")+it[1];nm.className=it[3]}else{nm.textContent="Escolha um equipamento";nm.className=""}
  $("sm-lv").textContent="+"+L;
  setIc("sm-eqi",it&&it[4]>=0?ICO[it[4]]:"");setIc("sm-imi",SI.imo);
- setIc("sm-spi",!pe&&sup!=="none"?SI[sup]:"");$("sm-spn").textContent=!pe&&sup!=="none"?NAMES[sup]:"Nenhuma";
- setIc("sm-pei",pe?PI[pe]:"");$("sm-pen").textContent=pe?PN[pe]+" (+"+pe+")":"Nenhuma";
- $("sm-imo").textContent="×"+cost();
+ var mi=pe?PI[pe]:(sup!=="none"?SI[sup]:"");var mn=pe?PN[pe]+" (+"+pe+")":(sup!=="none"?NAMES[sup]:"");
+ var me=$("sm-mi");me.textContent="";if(mi)me.appendChild(img(mi,44));$("sm-mn").textContent=mn;
+ $("sm-imo").textContent=cost()+"/"+cost();
  $("sm-cur").value=L;
  var chs=r.querySelectorAll("#sm-sup button");chs.forEach(function(b){b.classList.toggle("on",!pe&&b.dataset.k===sup)});
  r.querySelectorAll("#sm-pe button").forEach(function(b){b.classList.toggle("on",+b.dataset.n===pe)});
- $("sm-pn").textContent=pe?PN[pe]+": 100% de sucesso até o +"+pe+".":"";
+ $("sm-pn").textContent=pe?"[Pérola do Dragão] garante o sucesso até o +"+pe+".":(sup==="ceu"?"[Pedra do Céu] aumenta a taxa de sucesso do Aprimoramento":sup==="mal"?"[Pedra Maligna] aumenta a taxa de sucesso; se falhar, o equipamento perde só 1 nível":sup==="ct"?"[Pedra do Céu e da Terra] se falhar, o equipamento não perde nível":"");
  var T=L+1;
  if(L>=12){$("sm-ch").textContent="-";$("sm-to").textContent="Máximo";$("sm-mu").textContent=fmt(MU[11])+"x";$("sm-fa").textContent="O equipamento já está no +12.";}
- else{$("sm-ch").textContent=fmt(chance(T))+"%";$("sm-to").textContent="+"+T;$("sm-mu").textContent=(L?fmt(MU[L-1])+"x":"-")+" → "+fmt(MU[T-1])+"x";$("sm-fa").textContent=failTxt(T);}
+ else{$("sm-ch").textContent=chance(T).toFixed(2).replace(".",",")+"%";$("sm-to").textContent="+"+T;$("sm-mu").textContent=(L?fmt(MU[L-1])+"x":"-")+" → "+fmt(MU[T-1])+"x";$("sm-fa").textContent=failTxt(T);}
  var t=$("sm-tot");t.textContent="";
  function li(a,b){var x=document.createElement("li"),s=document.createElement("span"),v=document.createElement("b");s.textContent=a;v.textContent=b;x.appendChild(s);x.appendChild(v);t.appendChild(x)}
  li("Tentativas",att);li("Pedras Imortais",tot.imo);
