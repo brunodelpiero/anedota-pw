@@ -1391,12 +1391,21 @@ sc.forEach(function(s){var b2=s.querySelectorAll(".in-b2"),p=s.querySelectorAll(
 <div class="sm-win">
 <div class="sm-title"><span>Refino de Equipamento</span></div>
 <div class="sm-body">
-<aside class="sm-left">
+<aside class="sm-left"><div class="inv">
+<div class="inv-t">Inventário</div>
+<div class="inv-tabs" id="inv-tabs"><button type="button" class="on" data-p="eq">Equipamentos</button><button type="button" data-p="mt">Materiais</button></div>
+<div id="inv-eq">
 <input type="search" id="sm-q" placeholder="Buscar equipamento" aria-label="Buscar equipamento" autocomplete="off">
 <div class="sm-tabs" id="sm-tabs"><button type="button" data-c="" class="on">Todos</button><button type="button" data-c="Arma">Armas</button><button type="button" data-c="Armadura">Armaduras</button><button type="button" data-c="Acessório">Acessórios</button></div>
 <div class="sm-list" id="sm-list" role="listbox" aria-label="Equipamentos"></div>
 <p class="sm-leg"><i class="o"></i> destaque laranja <i class="r"></i> destaque vermelho <i class="w"></i> genérico</p>
-</aside>
+</div>
+<div id="inv-mt" hidden>
+<p class="inv-h">Pedras de apoio</p><div class="sm-chips inv-g" id="sm-sup"></div>
+<p class="inv-h">Pérolas do Dragão</p><div class="sm-chips sm-pe inv-g" id="sm-pe"></div>
+<p class="inv-h2">Clique para colocar no slot de Materiais. Clique de novo para tirar.</p>
+</div>
+</div></aside>
 <div class="sm-main">
 <div class="aw" id="aw">
 <div class="aw-t"><span>Aprimorar</span></div>
@@ -1414,10 +1423,6 @@ sc.forEach(function(s){var b2=s.querySelectorAll(".in-b2"),p=s.querySelectorAll(
 <div class="aw-c"><button type="button" class="aw-btn" id="sm-rs">Cancelar</button></div>
 </div>
 </div>
-<div class="sm-mats">
-<div class="sm-grp"><small>Materiais: clique para colocar no slot (clique de novo para tirar)</small>
-<div class="sm-chips" id="sm-sup"></div><div class="sm-chips sm-pe" id="sm-pe"></div></div>
-</div>
 <div class="sm-sim">
 <div class="sm-act">
 <label>Nível atual <select id="sm-cur"></select></label>
@@ -1434,6 +1439,25 @@ sc.forEach(function(s){var b2=s.querySelectorAll(".in-b2"),p=s.querySelectorAll(
 <p class="rf-in sm-note">Usa as mesmas chances e regras de falha da aba Chances e pedras. O simulador aplica uma pedra de apoio <b>ou</b> uma pérola por tentativa. Armas gastam 2 Pedras Imortais por tentativa; armaduras, elmos e acessórios gastam 1. A lista traz os equipamentos que já aparecem nas abas Armas, Armaduras e Acessórios; para qualquer outra peça, use as opções genéricas do topo.</p>
 </div>
 <style>
+.sm-body{grid-template-columns:minmax(0,1fr) 330px!important}
+.sm-left{order:2;border-right:0!important;border-left:3px solid #7a6a47;padding:0!important;background:linear-gradient(#3a3022,#241c13)}
+.inv{font-family:"Arial Narrow",Arial,sans-serif}
+.inv-t{text-align:center;padding:8px;background:linear-gradient(#566d68,#34443f);border-bottom:2px solid #7a6a47;color:#e4f1ee;font:700 20px "Arial Narrow",Arial,sans-serif;text-shadow:0 1px 2px #000}
+.inv-tabs{display:flex;gap:6px;padding:10px 10px 0}
+.inv-tabs button{flex:1;padding:6px;background:#2a2118;border:1px solid #7a6a47;border-radius:4px 4px 0 0;color:#d9cfae;font:700 14px "Arial Narrow",Arial,sans-serif;cursor:pointer}
+.inv-tabs button.on{background:#566d68;color:#fff}
+#inv-eq,#inv-mt{padding:10px}
+.inv-h{margin:8px 0 6px;font-weight:700;color:#e9e1c4;font-size:14px}
+.inv-h2{font-size:12.5px;color:#a99d7d;margin:10px 0 0}
+.inv-g{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px}
+.inv-g button{position:relative;aspect-ratio:1;padding:3px!important;display:flex!important;align-items:center;justify-content:center;background:#14100a!important;border:2px solid #4a3d28!important;border-radius:4px!important;color:#e9e1c4!important}
+.inv-g button.on{border-color:#6fe06f!important;background:#1d2a1d!important}
+.inv-g button img{width:100%!important;height:100%!important;margin:0!important;object-fit:contain}
+.inv-g button .t{display:none}
+.inv-g button .n{position:absolute;right:2px;bottom:0;font:700 12px "Arial Narrow",Arial,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.inv-g button .x{font-size:20px;color:#a99d7d}
+.inv #sm-q{width:100%;box-sizing:border-box}
+.sm-list{height:430px!important}
 .aw{max-width:470px;margin:0 auto;border:3px solid #7a6a47;border-radius:10px;background:linear-gradient(#3a3022,#241c13);box-shadow:inset 0 0 0 2px #1a130b,0 6px 18px rgba(0,0,0,.45);font-family:"Arial Narrow",Arial,sans-serif;color:#d9cfae}
 .aw-t{text-align:center;margin:-3px -3px 0;padding:8px;background:linear-gradient(#566d68,#34443f);border-radius:9px 9px 0 0;border-bottom:2px solid #7a6a47;color:#e4f1ee;font:700 20px "Arial Narrow",Arial,sans-serif;text-shadow:0 1px 2px #000}
 .aw-b{padding:14px 18px 16px}
@@ -1506,7 +1530,7 @@ sc.forEach(function(s){var b2=s.querySelectorAll(".in-b2"),p=s.querySelectorAll(
 .sm-pe button img{margin-right:3px}
 .sm-list button img{width:26px;height:26px;vertical-align:middle;margin-right:8px;border-radius:3px;background:#0d0905}
 @media(max-width:480px){.aw-b{padding:12px 10px}.aw-r>label{width:92px;font-size:14px}.aw-r{gap:6px}}
-@media(max-width:760px){.sm-body{grid-template-columns:1fr}.sm-left{border-right:0;border-bottom:1px solid #5a4424}.sm-list{height:210px}.sm-info,.sm-cols{grid-template-columns:1fr 1fr}.sm-slots{grid-template-columns:1fr}}
+@media(max-width:760px){.sm-body{grid-template-columns:1fr!important}.sm-left{border-left:0!important;border-top:3px solid #7a6a47}.sm-list{height:260px!important}.sm-left{border-right:0;border-bottom:1px solid #5a4424}.sm-list{height:210px}.sm-info,.sm-cols{grid-template-columns:1fr 1fr}.sm-slots{grid-template-columns:1fr}}
 </style>
 <script>
 (function(){
@@ -1625,12 +1649,13 @@ $("sm-est").onclick=function(){
 };
 $("sm-rs").onclick=function(){reset();L=0;$("sm-es").textContent="";draw()};
 $("sm-cur").onchange=function(){L=+this.value;draw()};
+$("inv-tabs").onclick=function(e){var b=e.target.closest("button");if(!b)return;this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});$("inv-eq").hidden=b.dataset.p!=="eq";$("inv-mt").hidden=b.dataset.p!=="mt"};
 $("sm-q").oninput=function(){q=this.value;drawList()};
 $("sm-tabs").onclick=function(e){var b=e.target.closest("button");if(!b)return;cat=b.dataset.c;this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});drawList()};
 $("sm-list").onclick=function(e){var b=e.target.closest("button");if(!b)return;it=EQ[+b.dataset.i];drawList();draw()};
 (function(){
- var s=$("sm-sup");SUP.forEach(function(x){var b=document.createElement("button");b.type="button";b.dataset.k=x[0];if(SI[x[0]])b.appendChild(img(SI[x[0]],26));b.appendChild(document.createTextNode(x[1]));b.onclick=function(){sup=x[0];pe=0;draw()};s.appendChild(b)});
- var p=$("sm-pe");for(var n=1;n<=12;n++){(function(n){var b=document.createElement("button");b.type="button";b.dataset.n=n;if(PI[n])b.appendChild(img(PI[n],26));b.appendChild(document.createTextNode("+"+n));b.title=PN[n];b.onclick=function(){pe=pe===n?0:n;if(pe)sup="none";draw()};p.appendChild(b)})(n)}
+ var s=$("sm-sup");SUP.forEach(function(x){var b=document.createElement("button");b.type="button";b.dataset.k=x[0];b.title=x[1];if(SI[x[0]])b.appendChild(img(SI[x[0]],40));else{var xx=document.createElement("span");xx.className="x";xx.textContent="✕";b.appendChild(xx)}var tt=document.createElement("span");tt.className="t";tt.textContent=x[1];b.appendChild(tt);b.onclick=function(){sup=x[0];pe=0;draw()};s.appendChild(b)});
+ var p=$("sm-pe");for(var n=1;n<=12;n++){(function(n){var b=document.createElement("button");b.type="button";b.dataset.n=n;if(PI[n])b.appendChild(img(PI[n],40));var nn=document.createElement("span");nn.className="n";nn.textContent="+"+n;b.appendChild(nn);b.title=PN[n];b.onclick=function(){pe=pe===n?0:n;if(pe)sup="none";draw()};p.appendChild(b)})(n)}
  var c=$("sm-cur"),t=$("sm-tg");for(var i=0;i<=12;i++){var o=document.createElement("option");o.value=i;o.textContent="+"+i;c.appendChild(o)}
  for(var j=1;j<=12;j++){var o2=document.createElement("option");o2.value=j;o2.textContent="+"+j;t.appendChild(o2)}
  t.value=12;
