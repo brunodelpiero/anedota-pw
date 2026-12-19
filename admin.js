@@ -14,6 +14,8 @@ module.exports = function (c) {
 CREATE TABLE IF NOT EXISTS visitors (vid TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, hits INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS visitor_days (day TEXT NOT NULL, vid TEXT NOT NULL, PRIMARY KEY (day, vid));
 CREATE TABLE IF NOT EXISTS daily (day TEXT PRIMARY KEY, hits INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL, dow INTEGER NOT NULL, vid TEXT NOT NULL, k TEXT NOT NULL, n TEXT NOT NULL, dev TEXT NOT NULL, lg INTEGER NOT NULL, ref TEXT);
+CREATE INDEX IF NOT EXISTS idx_ev_day ON events(day, k);
 CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT);
 `);
 
@@ -87,6 +89,98 @@ CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, 
   function autoClean() { try { if (setting('autoclean', '1') !== '0') cleanInactive(false); } catch (e) { console.error('autoclean:', e.message); } }
   setTimeout(autoClean, 2 * 60e3).unref();
   setInterval(autoClean, 6 * 3600e3).unref();
+
+
+  // ---------- eventos anônimos (abas vistas, ferramentas, buscas) ----------
+  const insEv = db.prepare('INSERT INTO events (ts, day, hour, dow, vid, k, n, dev, lg, ref) VALUES (?,?,?,?,?,?,?,?,?,?)');
+  const PAGE_RE = /^[a-z0-9_-]{1,32}$/;
+  const refLabel = (h) => {
+    h = String(h || '').toLowerCase().replace(/^www\./, '').slice(0, 60);
+    if (!h) return 'Link direto';
+    if (/(^|\.)(google|bing|duckduckgo|yahoo|ecosia)\./.test(h)) return 'Busca (Google e outros)';
+    if (/discord/.test(h)) return 'Discord';
+    if (/(facebook|fb\.com|instagram)/.test(h)) return 'Facebook / Instagram';
+    if (/(youtube|youtu\.be)/.test(h)) return 'YouTube';
+    if (/(whatsapp|wa\.me)/.test(h)) return 'WhatsApp';
+    if (/(twitter|t\.co|x\.com)/.test(h)) return 'X / Twitter';
+    if (/(^|\.)comunidadenasideias\.com\.br$/.test(h)) return 'Link direto';
+    return h;
+  };
+  app.post('/api/ev', auth, (req, res) => {
+    const b = req.body || {};
+    if (typeof b.vid !== 'string' || !VID.test(b.vid)) return res.json({ ok: false });
+    const k = b.k;
+    if (!['view', 'tool', 'search'].includes(k)) return res.json({ ok: false });
+    let n = String(b.n == null ? '' : b.n).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (k === 'view') { n = n.toLowerCase(); if (!PAGE_RE.test(n)) return res.json({ ok: false }); }
+    else if (k === 'search') { n = n.toLowerCase(); if (n.length < 3) return res.json({ ok: false }); }
+    else if (!n) return res.json({ ok: false });
+    if (limited('ev:' + b.vid, 120, 60e3) || limited('evip:' + req.ip, 600, 60e3)) return res.json({ ok: false });
+    hit('ev:' + b.vid); hit('evip:' + req.ip);
+    const now = Date.now(); const br = new Date(now - 3 * 3600e3);
+    try { insEv.run(now, dayKey(now), br.getUTCHours(), br.getUTCDay(), b.vid, k, n, b.d === 'm' ? 'm' : 'd', req.user ? 1 : 0, k === 'view' && b.r !== undefined ? refLabel(b.r) : null); } catch (e) { console.error('ev:', e.message); }
+    res.json({ ok: true });
+  });
+  setInterval(() => { try { db.prepare('DELETE FROM events WHERE ts < ?').run(Date.now() - 400 * DAY); } catch (e) { /* ignore */ } }, 6 * 3600e3).unref();
+
+  // ---------- dashboard com filtros (equipe) ----------
+  const DAYRE = /^\d{4}-\d{2}-\d{2}$/;
+  const addDays = (d, k) => new Date(Date.parse(d + 'T12:00:00Z') + k * DAY).toISOString().slice(0, 10);
+  app.get('/api/admin/dash', auth, need, staff, (req, res) => {
+    const Q = req.query || {};
+    const today = dayKey(Date.now());
+    let to = DAYRE.test(Q.to) ? Q.to : today; let from = DAYRE.test(Q.from) ? Q.from : addDays(to, -6);
+    if (from > to) from = to;
+    if (Date.parse(to) - Date.parse(from) > 366 * DAY) from = addDays(to, -366);
+    const len = Math.round((Date.parse(to) - Date.parse(from)) / DAY) + 1;
+    const F = { dev: ['m', 'd'].includes(Q.dev) ? Q.dev : '', who: ['l', 'v'].includes(Q.who) ? Q.who : '', page: PAGE_RE.test(String(Q.page || '')) ? Q.page : '', day: DAYRE.test(Q.day) && Q.day >= from && Q.day <= to ? Q.day : '' };
+    const W = (f, ex, a, b) => {
+      let c = 'day >= ? AND day <= ?'; const p = [a, b];
+      if (f.dev && ex !== 'dev') { c += ' AND dev = ?'; p.push(f.dev); }
+      if (f.who && ex !== 'who') { c += ' AND lg = ?'; p.push(f.who === 'l' ? 1 : 0); }
+      if (f.page && ex !== 'page') { c += ' AND n = ?'; p.push(f.page); }
+      if (f.day && ex !== 'day') { c += ' AND day = ?'; p.push(f.day); }
+      return [c, p];
+    };
+    const all = (sql, ex, kind, extra) => { const [c, p] = W(F, ex, from, to); return db.prepare(sql.replace('{W}', c + (kind ? " AND k = '" + kind + "'" : ''))).all(...p, ...(extra || [])); };
+    const one = (sql, f, a, b, kind) => { const [c, p] = W(f, '', a, b); return db.prepare(sql.replace('{W}', c + (kind ? " AND k = '" + kind + "'" : ''))).get(...p); };
+    const nn = (v) => Number(v || 0);
+    const pFrom = addDays(from, -len), pTo = addDays(from, -1);
+    const kp = (a, b, f) => {
+      const v = one("SELECT COUNT(DISTINCT vid) AS u, COUNT(*) AS c FROM events WHERE {W}", f, a, b, 'view');
+      const t = one("SELECT COUNT(*) AS c FROM events WHERE {W}", f, a, b, 'tool');
+      const s = one("SELECT COUNT(*) AS c FROM events WHERE {W}", f, a, b, 'search');
+      const lo = f.day ? f.day : a, hi = f.day ? f.day : b;
+      const t0 = Date.parse(lo + 'T00:00:00-03:00'), t1 = Date.parse(hi + 'T00:00:00-03:00') + DAY;
+      return { visitors: nn(v.u), views: nn(v.c), per_visit: v.u ? Math.round(v.c / v.u * 10) / 10 : 0, tools: nn(t.c), searches: nn(s.c),
+        accounts: nn(db.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at >= ? AND created_at < ?').get(t0, t1).n),
+        comments: nn(db.prepare('SELECT COUNT(*) AS n FROM comments WHERE created_at >= ? AND created_at < ?').get(t0, t1).n) + nn(db.prepare('SELECT COUNT(*) AS n FROM replies WHERE created_at >= ? AND created_at < ?').get(t0, t1).n) };
+    };
+    const cur = kp(from, to, F);
+    const prev = F.day ? null : kp(pFrom, pTo, { ...F, day: '' });
+    // série diária
+    const ser = new Map();
+    for (const r of all("SELECT day, COUNT(DISTINCT vid) AS u, COUNT(*) AS c FROM events WHERE {W} GROUP BY day", 'day', 'view')) ser.set(r.day, r);
+    const hasEv = new Set(db.prepare('SELECT DISTINCT day FROM events WHERE day >= ? AND day <= ?').all(from, to).map((r) => r.day));
+    const filtered = !!(F.dev || F.who || F.page);
+    const series = [];
+    for (let i = 0; i < len; i++) {
+      const d = addDays(from, i); const r = ser.get(d);
+      if (!hasEv.has(d) && !filtered) {
+        const lu = nn(db.prepare('SELECT COUNT(*) AS n FROM visitor_days WHERE day = ?').get(d).n), lh = nn((db.prepare('SELECT hits FROM daily WHERE day = ?').get(d) || {}).hits);
+        series.push({ day: d, visitors: lu, views: lh, legacy: true });
+      } else series.push({ day: d, visitors: r ? nn(r.u) : 0, views: r ? nn(r.c) : 0 });
+    }
+    const pages = all("SELECT n, COUNT(*) AS c, COUNT(DISTINCT vid) AS u FROM events WHERE {W} GROUP BY n ORDER BY c DESC LIMIT 25", 'page', 'view');
+    const heat = all("SELECT dow, hour, COUNT(*) AS c FROM events WHERE {W} GROUP BY dow, hour", 'day', 'view');
+    const tools = all("SELECT n, COUNT(*) AS c FROM events WHERE {W} GROUP BY n ORDER BY c DESC LIMIT 20", '', 'tool');
+    const searches = all("SELECT n, COUNT(*) AS c FROM events WHERE {W} GROUP BY n ORDER BY c DESC LIMIT 20", '', 'search');
+    const devs = all("SELECT dev AS n, COUNT(DISTINCT vid) AS u FROM events WHERE {W} GROUP BY dev", 'dev', 'view');
+    const whos = all("SELECT lg AS n, COUNT(DISTINCT vid) AS u FROM events WHERE {W} GROUP BY lg", 'who', 'view');
+    const refs = all("SELECT ref AS n, COUNT(*) AS c FROM events WHERE {W} AND ref IS NOT NULL GROUP BY ref ORDER BY c DESC LIMIT 12", '', 'view');
+    const first = db.prepare('SELECT MIN(day) AS d FROM events').get().d || null;
+    res.json({ from, to, len, filters: F, kpi: cur, prev, series, pages, heat, tools, searches, devs, whos, refs, first_event_day: first, now: Date.now() });
+  });
 
   // ---------- dashboard (equipe) ----------
   app.get('/api/admin/stats', auth, need, staff, (req, res) => {
