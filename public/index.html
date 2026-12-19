@@ -1440,7 +1440,7 @@ sc.forEach(function(s){var b2=s.querySelectorAll(".in-b2"),p=s.querySelectorAll(
 .aw-r1{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 .aw-bar{flex:1;display:flex;justify-content:space-between;align-items:center;min-height:30px;padding:3px 9px;background:#14100a;border:1px solid #4a3d28;border-radius:3px;font-size:15px;min-width:0}
 .aw-bar b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.aw-bar.b2{max-width:220px;flex:none;width:100%}
+.aw-bar.b2{max-width:220px;flex:1 1 0;min-width:0}
 .aw-bar #sm-lv{color:#6fe06f;font-weight:700;margin-left:6px;flex:none}
 .aw-r{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:15px}
 .aw-r>label{width:118px;flex:none;font-weight:700;color:#e9e1c4}
@@ -1505,6 +1505,7 @@ sc.forEach(function(s){var b2=s.querySelectorAll(".in-b2"),p=s.querySelectorAll(
 .sm-pe button{display:inline-flex;align-items:center;padding:3px 7px 3px 4px}
 .sm-pe button img{margin-right:3px}
 .sm-list button img{width:26px;height:26px;vertical-align:middle;margin-right:8px;border-radius:3px;background:#0d0905}
+@media(max-width:480px){.aw-b{padding:12px 10px}.aw-r>label{width:92px;font-size:14px}.aw-r{gap:6px}}
 @media(max-width:760px){.sm-body{grid-template-columns:1fr}.sm-left{border-right:0;border-bottom:1px solid #5a4424}.sm-list{height:210px}.sm-info,.sm-cols{grid-template-columns:1fr 1fr}.sm-slots{grid-template-columns:1fr}}
 </style>
 <script>
