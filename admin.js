@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, 
 `);
 
   const staff = (req, res, next) => (rankOf(req.user) > 0 ? next() : res.status(403).json({ error: 'proibido', message: 'Somente a equipe pode ver isto.' }));
+  const devMar = (req, res, next) => { const r = roleOf(req.user.username, req.user.role); return r === 'dev' || r === 'marechal' ? next() : res.status(403).json({ error: 'proibido', message: 'Somente o DEV e o Marechal podem usar isto.' }); };
+  const isDevAcc = (u) => DEVS.has(String(u.username).toLowerCase());
   const dev = (req, res, next) => (roleOf(req.user.username, req.user.role) === 'dev' ? next() : res.status(403).json({ error: 'proibido', message: 'Somente o DEV pode usar isto.' }));
 
   // ---------- presença / acessos ----------
@@ -151,8 +153,8 @@ CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, 
       return p.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/&(?!(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)/g, '&amp;');
     }).join('').trim();
   }
-  app.get('/api/dev/overrides', auth, need, dev, (req, res) => res.json({ overrides: db.prepare('SELECT sel, html, updated_at, updated_by FROM overrides ORDER BY updated_at DESC LIMIT 500').all() }));
-  app.post('/api/dev/override', auth, need, dev, (req, res) => {
+  app.get('/api/dev/overrides', auth, need, devMar, (req, res) => res.json({ overrides: db.prepare('SELECT sel, html, updated_at, updated_by FROM overrides ORDER BY updated_at DESC LIMIT 500').all() }));
+  app.post('/api/dev/override', auth, need, devMar, (req, res) => {
     const b = req.body || {};
     if (typeof b.sel !== 'string' || b.sel.length > 400 || !/^#[\w-]+( > [a-z0-9]+:nth-child\(\d+\))*$/.test(b.sel)) return res.status(400).json({ error: 'dados_invalidos', message: 'Local inválido.' });
     const html = cleanHtml(b.html || '');
@@ -160,30 +162,32 @@ CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, 
     db.prepare('INSERT INTO overrides (sel, html, updated_at, updated_by) VALUES (?,?,?,?) ON CONFLICT(sel) DO UPDATE SET html = excluded.html, updated_at = excluded.updated_at, updated_by = excluded.updated_by').run(b.sel, html, Date.now(), req.user.display);
     res.json({ ok: true, html });
   });
-  app.post('/api/dev/override/delete', auth, need, dev, (req, res) => {
+  app.post('/api/dev/override/delete', auth, need, devMar, (req, res) => {
     db.prepare('DELETE FROM overrides WHERE sel = ?').run(String((req.body || {}).sel || ''));
     res.json({ ok: true });
   });
 
   // usuários
-  app.get('/api/dev/users', auth, need, dev, (req, res) => {
+  app.get('/api/dev/users', auth, need, devMar, (req, res) => {
     const s = String(req.query.q || '').trim().slice(0, 16).replace(/[%_]/g, '');
     const col = req.query.sort === 'last' ? 'COALESCE(last_seen, created_at)' : 'created_at';
     const dir = req.query.dir === 'asc' ? 'ASC' : 'DESC';
     const rows = db.prepare("SELECT id, username, display, role, created_at, last_seen FROM users WHERE (? = '' OR username LIKE ?) ORDER BY " + col + ' ' + dir + ', id ' + dir + ' LIMIT 500').all(s, '%' + s + '%');
-    res.json({ users: rows.map((u) => ({ id: u.id, user: u.display, role: roleOf(u.username, u.role), created: u.created_at, last: u.last_seen || u.created_at })) });
+    const meDev = roleOf(req.user.username, req.user.role) === 'dev';
+    res.json({ users: rows.filter((u) => meDev || !isDevAcc(u)).map((u) => ({ id: u.id, user: u.display, role: roleOf(u.username, u.role), created: u.created_at, last: u.last_seen || u.created_at })) });
   });
-  app.post('/api/dev/users/:id/delete', auth, need, dev, (req, res) => {
+  app.post('/api/dev/users/:id/delete', auth, need, devMar, (req, res) => {
     const u = q.userById.get(parseInt(req.params.id, 10) || 0);
     if (!u) return res.status(404).json({ error: 'nao_encontrado' });
-    if (DEVS.has(String(u.username).toLowerCase()) || u.id === req.user.id) return res.status(400).json({ error: 'proibido', message: 'Esta conta não pode ser excluída.' });
+    if (isDevAcc(u) || u.id === req.user.id) return res.status(400).json({ error: 'proibido', message: 'Esta conta não pode ser excluída.' });
     db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
     res.json({ ok: true });
   });
-  app.post('/api/dev/users/:id/password', auth, need, dev, async (req, res) => {
+  app.post('/api/dev/users/:id/password', auth, need, devMar, async (req, res) => {
     const u = q.userById.get(parseInt(req.params.id, 10) || 0);
     const p = String((req.body || {}).password || '');
     if (!u) return res.status(404).json({ error: 'nao_encontrado' });
+    if (isDevAcc(u) && roleOf(req.user.username, req.user.role) !== 'dev') return res.status(403).json({ error: 'proibido', message: 'Você não pode mexer na conta do DEV.' });
     if (p.length < 4 || p.length > 128) return res.status(400).json({ error: 'dados_invalidos', message: 'A senha deve ter de 4 a 128 caracteres.' });
     q.setPass.run(await hashPass(p), u.id);
     q.delUserSess.run(u.id);

@@ -4303,7 +4303,7 @@ function close(){$('pn').className='';box.innerHTML='';}
 $('pn').addEventListener('mousedown',function(e){if(e.target===this)close();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('pn').className==='on')close();});
 function shell(tab){var dev=A.getRole()==='dev';
- var T=[['dash','📊 Dashboard']];if(dev)T=T.concat([['cfg','⚙️ Site'],['usr','👥 Usuários'],['txt','✎ Textos'],['mod','🛡 Moderação'],['upd','🚀 Atualizar site'],['trm','💻 Terminal'],['srv','🖥 Servidor']]);else T.push(['mod','🛡 Moderação']);
+ var T=[['dash','📊 Dashboard']];if(dev)T=T.concat([['cfg','⚙️ Site'],['usr','👥 Usuários'],['txt','✎ Textos'],['mod','🛡 Moderação'],['upd','🚀 Atualizar site'],['trm','💻 Terminal'],['srv','🖥 Servidor']]);else{if(A.getRole()==='marechal')T.push(['usr','👥 Usuários'],['txt','✎ Textos']);T.push(['mod','🛡 Moderação']);}
  box.innerHTML='<div class="pn-top"><h2>Painel do Nas Ideias</h2><button type="button" id="pn-x">Fechar ✕</button></div><div class="pn-tabs">'+T.map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(t[0]===tab?'on':'')+'">'+t[1]+'</button>';}).join('')+'</div><div id="pn-body">Carregando…</div>';
  $('pn-x').onclick=close;Array.prototype.forEach.call(box.querySelectorAll('[data-t]'),function(b){b.onclick=function(){openPanel(b.getAttribute('data-t'));};});}
 function openPanel(tab){cur=tab;$('pn').className='on';shell(tab);({dash:dash,cfg:cfg,usr:usr,txt:txt,mod:mod,upd:upd,trm:trm,srv:srv})[tab]();}
