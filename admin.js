@@ -59,6 +59,25 @@ CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, 
   });
 
   // ---------- site público (banner, travas, edições) ----------
+
+  // Status dos servidores do jogo (teste de conexão TCP, com cache de 30 s). Config: "Nome=host:porta;Nome2=host:porta"
+  const netm = require('net');
+  let stC = { t: 0, v: [] };
+  const probe = (host, port) => new Promise((ok) => {
+    const s = netm.connect({ host, port, timeout: 3000 });
+    const done = (r) => { s.destroy(); ok(r); };
+    s.on('connect', () => done(true)); s.on('timeout', () => done(false)); s.on('error', () => done(false));
+  });
+  app.get('/api/status', async (req, res) => {
+    if (Date.now() - stC.t > 30000) {
+      const list = String(setting('status_hosts', '')).split(';').map((x) => x.trim()).filter(Boolean).slice(0, 6).map((x) => {
+        const m = /^(?:([^=]+)=)?\s*([\w.\-]+):(\d{1,5})$/.exec(x); return m ? { n: (m[1] || m[2]).trim(), h: m[2], p: +m[3] } : null;
+      }).filter(Boolean);
+      stC = { t: Date.now(), v: await Promise.all(list.map(async (o) => ({ n: o.n, on: await probe(o.h, o.p) }))) };
+    }
+    res.set('Cache-Control', 'no-store').json({ servers: stC.v });
+  });
+
   app.get('/api/site', (req, res) => {
     const rows = db.prepare('SELECT sel, html FROM overrides').all();
     res.json({
@@ -228,10 +247,11 @@ CREATE TABLE IF NOT EXISTS overrides (sel TEXT PRIMARY KEY, html TEXT NOT NULL, 
     posting: (v) => (v ? '1' : '0'),
     autoclean: (v) => (v ? '1' : '0'),
     terminal: (v) => (v ? '1' : '0'),
+    status_hosts: (v) => String(v || '').replace(/[^\w.:;=\- ]/g, '').slice(0, 400),
     inactive_days: (v) => String(Math.min(3650, Math.max(30, parseInt(v, 10) || 90)))
   };
   app.get('/api/dev/settings', auth, need, dev, (req, res) => {
-    const o = {}; for (const k of Object.keys(SETTINGS)) o[k] = setting(k, k === 'registrations' || k === 'posting' || k === 'autoclean' ? '1' : (k === 'inactive_days' ? '90' : (k === 'banner_kind' ? 'info' : '0')));
+    const o = {}; for (const k of Object.keys(SETTINGS)) o[k] = setting(k, k === 'registrations' || k === 'posting' || k === 'autoclean' ? '1' : (k === 'inactive_days' ? '90' : (k === 'banner_kind' ? 'info' : (k === 'status_hosts' ? '' : '0'))));
     res.json({ settings: o });
   });
   app.post('/api/dev/settings', auth, need, dev, (req, res) => {
