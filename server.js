@@ -358,7 +358,7 @@ app.delete('/api/account', auth, need, async (req, res) => {
 
 
 // ---------- comentários ----------
-const PAGES0 = new Set(['mapa', 'reino', 'titulos', 'anedotas', 'runas', 'armas', 'armaduras', 'acessorios']);
+const PAGES0 = new Set(['mapa','reino','titulos','anedotas','runas','armas','armaduras','acessorios','instancias','refinos','quedanunca','saga','ceus','norte','eventos','crescimento','baus']);
 const PAGES = { has: (p) => PAGES0.has(p) || (/^p\d+$/.test(p) && !!db.prepare('SELECT 1 AS x FROM site_pages WHERE id = ? AND hidden = 0').get(Number(p.slice(1)))) };
 const MAX_COMMENT = 1000;
 const shapeCom = (c, me) => ({ id: c.id, user: c.display, role: roleOf(c.uname, c.role), ed: edOf(c.uname, c.role, c.editor), text: c.text, at: c.created_at, mine: !!me && me.id === c.user_id, can_delete: canMod(me, c.user_id) });
