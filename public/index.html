@@ -6180,13 +6180,14 @@ evs.forEach(function(n){document.addEventListener(n,unlock,true);});}
 </script>
 <script>(function(){var b=document.getElementById('srvst');if(!b)return;function u(){fetch('/api/status',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){var l=d.servers||[];if(!l.length){b.hidden=true;return}b.hidden=false;b.innerHTML=l.map(function(s){var n=String(s.n).replace(/[<>&]/g,'');return '<span class="'+(s.on?'on':'off')+'" title="'+n+': '+(s.on?'online':'offline')+'"><i></i><b>'+n+'</b> '+'<em>'+(s.on?'ON':'OFF')+'</em></span>'}).join('')}).catch(function(){b.hidden=true})}u();setInterval(u,60000)})();</script>
 <script>(function(){var V={
-"Inseto Luz Estelar":"https://youtu.be/_kNSvky-eWI",
-"Dança":"https://youtu.be/-U2-qRCDVmU",
-"Pedras Flutuantes":"https://youtu.be/janviyOTkNw",
-"Runas (Cinco Esferas)":"https://www.youtube.com/watch?v=vx5jc5JnUgs",
-"Três talentos":"https://www.youtube.com/watch?v=waYPmULCDvQ",
-"Labirinto":"https://youtu.be/DpdwGDGQVKY",
-"Círculo das Nove Estrelas":"https://youtu.be/7YE0ImuzfA0"
+ "Inseto Luz Estelar": "https://youtu.be/_kNSvky-eWI",
+ "Dança": "https://youtu.be/-U2-qRCDVmU",
+ "Pedras Flutuantes": "https://youtu.be/janviyOTkNw",
+ "Runas (Cinco Esferas)": "https://www.youtube.com/watch?v=vx5jc5JnUgs",
+ "Três talentos": "https://www.youtube.com/watch?v=waYPmULCDvQ",
+ "Labirinto": "https://youtu.be/DpdwGDGQVKY",
+ "Círculo das Nove Estrelas": "https://youtu.be/7YE0ImuzfA0",
+ "Lanternas": "https://youtu.be/8JROjMf2rks"
 };function id(u){var m=String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:null}function st(u){var m=String(u).match(/[?&](?:t|start)=(\d+)/);return m?m[1]:''}
 function mk(host,key,after){var u=V[key];if(!u)return;var i=id(u);if(!i)return;var p=document.createElement('div');p.className='mx-vp';var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+i+'?rel=0'+(st(u)?'&start='+st(u):'');f.loading='lazy';f.allow='accelerometer;encrypted-media;picture-in-picture;fullscreen';f.allowFullscreen=true;f.title='V\u00eddeo';p.appendChild(f);after.after(p)}
 document.querySelectorAll('.mx-boss').forEach(function(s){var n=s.getAttribute('data-b');var h=s.querySelector(':scope > .mx-bh');if(h)mk(s,n,h);s.querySelectorAll(':scope > .mx-m').forEach(function(m){var k=n+'|'+m.getAttribute('data-t');var h2=m.querySelector('.mx-mh');if(V[k]&&h2)mk(m,k,h2)})})})();</script>
