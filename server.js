@@ -583,6 +583,43 @@ app.post('/api/suggestions/:id', auth, need, anyStaff, (req, res) => {
 require('./site')({ app, auth, need, db, q, roleOf, isEditor, cleanText, clen, hasProfanity, dataDir: path.dirname(_b.p) });
 require('./admin')({ app, auth, need, db, q, roleOf, rankOf, RANK, DEVS, ADMINS, cleanText, clen, hashPass, checkPass, limited, hit, setting, setSetting, dbPath: _b.p, engine: (db.constructor && db.constructor.name) || 'sqlite', hasProfanity });
 
+// ---------- página OneTap (só DEV e Marechal) ----------
+const ONETAP_HTML = `<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>OneTap – Nas Ideias</title>
+<style>
+body{margin:0;background:#120d07;color:#f3e7c6;font-family:system-ui,sans-serif;line-height:1.55}
+main{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+a{color:#f3d98f}h1{margin:18px 0 4px;color:#f3d98f;font-size:32px}
+section{border:1px solid #5a4420;border-radius:14px;background:#1a1408;padding:4px 18px 10px;margin-top:16px}
+h2{font-size:18px;color:#d9ad4f}li{margin:4px 0}
+</style></head><body><main>
+<a href="/">← Voltar ao site</a>
+<h1>OneTap</h1><p>Um toque, a PT inteira. Projeto em fase de ideias.</p>
+<section><h2>O que ele vai fazer</h2><ul>
+<li>Login automático dos personagens no jogo</li>
+<li>Gerenciar a PT: teleporte, recall e instâncias</li>
+<li>Buffs e combo com a PT toda</li>
+<li>Por personagem: tecla de macro (F1, F2) ou sequência de teclas</li>
+<li>Somente para a PT (DGs, trial etc.), sem mapa nem extras</li>
+</ul></section>
+<section><h2>Primeira versão</h2><ul>
+<li>Programa offline, sem login, para testar o funcionamento</li>
+<li>Senhas do jogo salvas só no PC de cada usuário</li>
+</ul></section>
+<section><h2>Mais para frente</h2><ul>
+<li>Login com autenticação por e-mail</li>
+<li>Plano grátis limitado e planos pagos</li>
+<li>Botão para o cliente atualizar o programa</li>
+</ul></section>
+</main></body></html>`;
+app.get('/onetap', auth, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const cargo = req.user && roleOf(req.user.username, req.user.role);
+  if (cargo !== 'dev' && cargo !== 'marechal') return res.status(404).type('text').send('Página não encontrada.');
+  res.type('html').send(ONETAP_HTML);
+});
+
 app.use('/api', (req, res) => res.status(404).json({ error: 'nao_encontrado' }));
 
 app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html', maxAge: 0, etag: true }));

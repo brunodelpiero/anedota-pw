@@ -6195,5 +6195,14 @@ evs.forEach(function(n){document.addEventListener(n,unlock,true);});}
 };function id(u){var m=String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:null}function st(u){var m=String(u).match(/[?&](?:t|start)=(\d+)/);return m?m[1]:''}
 function mk(host,key,after){var u=V[key];if(!u)return;var i=id(u);if(!i)return;var p=document.createElement('div');p.className='mx-vp';var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+i+'?rel=0'+(st(u)?'&start='+st(u):'');f.loading='lazy';f.allow='accelerometer;encrypted-media;picture-in-picture;fullscreen';f.allowFullscreen=true;f.title='V\u00eddeo';p.appendChild(f);after.after(p)}
 document.querySelectorAll('.mx-boss').forEach(function(s){var n=s.getAttribute('data-b');var h=s.querySelector(':scope > .mx-bh');if(h)mk(s,n,h);s.querySelectorAll(':scope > .mx-m').forEach(function(m){var k=n+'|'+m.getAttribute('data-t');var h2=m.querySelector('.mx-mh');if(V[k]&&h2)mk(m,k,h2)})})})();</script>
+<script>
+(function(){
+var A=window.anedotaAuth,side=document.getElementById('side');if(!A||!side)return;
+function tick(){var r=A.getRole(),pode=!!A.getUser()&&(r==='dev'||r==='marechal'),b=document.getElementById('ot-link');
+  if(pode&&!b){b=document.createElement('button');b.type='button';b.id='ot-link';b.textContent='🎮 OneTap';b.onclick=function(){location.href='/onetap';};side.appendChild(b);}
+  else if(!pode&&b)b.remove();}
+setInterval(tick,1000);A.ready.then(tick);
+})();
+</script>
 </body>
 </html>
