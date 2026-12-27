@@ -6199,7 +6199,7 @@ document.querySelectorAll('.mx-boss').forEach(function(s){var n=s.getAttribute('
 (function(){
 var A=window.anedotaAuth,side=document.getElementById('side');if(!A||!side)return;
 function tick(){var r=A.getRole(),pode=!!A.getUser()&&(r==='dev'||r==='marechal'),b=document.getElementById('ot-link');
-  if(pode&&!b){b=document.createElement('button');b.type='button';b.id='ot-link';b.textContent='🎮 OneTap';b.onclick=function(){location.href='/onetap';};side.appendChild(b);}
+  if(pode&&!b){b=document.createElement('button');b.type='button';b.id='ot-link';b.textContent='Em breve...';b.onclick=function(){location.href='/onetap';};side.appendChild(b);}
   else if(!pode&&b)b.remove();}
 setInterval(tick,1000);A.ready.then(tick);
 })();
