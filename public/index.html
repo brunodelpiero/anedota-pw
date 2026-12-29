@@ -6050,7 +6050,7 @@ window.apwPageShown=function(name,full){var m=/^p(\d+)$/.exec(name);if(m){curPag
 function start(){A.ready.then(function(){if(!A.hasServer())return;ensureTb();if(!isEd()){edOn=false;document.body.classList.remove('cx-edit');}reload();});}
 document.addEventListener('apw-auth',function(){if(!A.hasServer())return;edOn=false;document.body.classList.remove('cx-edit');markEditable(false);loadedP={};reload();});
 /* ---------- cartas da Staff ---------- */
-function skey(n){return 'el:staffcard:'+n;}
+function skey(n){return 'el:staffcard:'+n+((n>=10&&n<=12)?'v2':'');}
 function sget(n){var v=((DATA&&DATA.edits)||{})[skey(n)];if(!v)return null;try{return String(JSON.parse(v).h||'').replace(/<[^>]*>/g,'').trim();}catch(e){return null;}}
 function applyStaff(b){if(!b||!DATA)return;Array.prototype.forEach.call(b.querySelectorAll('.stf-c'),function(c){var v=sget(c.dataset.s),im=c.querySelector('img');
   if(v==='-'){c.classList.add('e');im.removeAttribute('src');}
