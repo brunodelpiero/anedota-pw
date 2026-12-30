@@ -6052,15 +6052,19 @@ document.addEventListener('apw-auth',function(){if(!A.hasServer())return;edOn=fa
 /* ---------- cartas da Staff ---------- */
 function skey(n){return 'el:staffcard:'+n+((n>=10&&n<=12)?'v2':'');}
 function sget(n){var v=((DATA&&DATA.edits)||{})[skey(n)];if(!v)return null;try{return String(JSON.parse(v).h||'').replace(/<[^>]*>/g,'').trim();}catch(e){return null;}}
+var SU=/^\/uploads\/[a-f0-9]{24}\.(png|jpg|gif|webp)$/;
+function sparts(n){var v=sget(n);if(!v||v==='-')return ['',''];var p=v.split('|');return [SU.test(p[0]||'')?p[0]:'',SU.test(p[1]||'')?p[1]:''];}
 function applyStaff(b){if(!b||!DATA)return;Array.prototype.forEach.call(b.querySelectorAll('.stf-c'),function(c){var v=sget(c.dataset.s),im=c.querySelector('img');
   if(v==='-'){c.classList.add('e');im.removeAttribute('src');}
-  else if(v&&/^\/uploads\/[a-f0-9]{24}\.(png|jpg|gif|webp)$/.test(v)){im.src=v;im.removeAttribute('data-big');c.classList.remove('e');}});}
+  else if(v){var p=sparts(c.dataset.s);if(p[0]||p[1]){if(p[0]){im.src=p[0];im.removeAttribute('data-big');}if(p[1])im.setAttribute('data-big',p[1]);c.classList.remove('e');}}});}
 document.addEventListener('stf-ready',function(ev){applyStaff(ev.detail);});
 function staffDlg(c){var n=c.dataset.s,lab=c.dataset.l,has=!c.classList.contains('e'),ed=sget(n)!==null;
-  A.open('<div class="cx-m"><h2 id="au-t">Carta: '+esc(lab)+'</h2><p style="font-size:14px;margin:0 0 10px">Use uma imagem de carta na proporção 3:4 (em pé), como as que já estão no painel.</p><div class="au-row"><button type="button" class="pri" id="sc-up">'+(has?'Trocar imagem da carta':'Inserir carta')+'</button></div>'+(has?'<div class="au-row"><button type="button" id="sc-rm">Remover carta do slot</button></div>':'')+(ed?'<div class="au-row"><button type="button" id="sc-rs">Voltar ao original</button></div>':'')+'<div class="au-row"><button type="button" id="sc-c">Fechar</button></div></div>');
+  A.open('<div class="cx-m"><h2 id="au-t">Carta: '+esc(lab)+'</h2><p style="font-size:14px;margin:0 0 10px">Envie as duas imagens (proporção 3:4, em pé): a <b>arte</b> aparece no mosaico e a <b>carta completa</b> abre quando alguém clica.</p><div class="au-row"><button type="button" class="pri" id="sc-up">'+(has?'Trocar imagem do mosaico (só a arte)':'Inserir imagem do mosaico (só a arte)')+'</button></div><div class="au-row"><button type="button" class="pri" id="sc-up2">Inserir/trocar carta completa (abre ao clicar)</button></div>'+(has?'<div class="au-row"><button type="button" id="sc-rm">Remover carta do slot</button></div>':'')+(ed?'<div class="au-row"><button type="button" id="sc-rs">Voltar ao original</button></div>':'')+'<div class="au-row"><button type="button" id="sc-c">Fechar</button></div></div>');
   document.getElementById('sc-c').onclick=A.close;
   var save=function(html,msg){api('site/edit','PUT',{key:skey(n),html:html}).then(function(r){if(r.ok){if(html===null)delete DATA.edits[skey(n)];else DATA.edits[skey(n)]=JSON.stringify({o:'',h:html});A.close();if(window.apwStfRefresh)window.apwStfRefresh();toast(msg);}else toast(r.message||'Não foi possível salvar.',1);});};
-  document.getElementById('sc-up').onclick=function(){pickFile(720,function(d){toast('Enviando imagem…');api('site/img','POST',{data:d}).then(function(r){if(!r.ok){toast(r.message||'Não foi possível enviar a imagem.',1);return;}save('<p>'+r.url+'</p>','Carta salva');});});};
+  var up=function(idx,w){pickFile(w,function(d){toast('Enviando imagem…');api('site/img','POST',{data:d}).then(function(r){if(!r.ok){toast(r.message||'Não foi possível enviar a imagem.',1);return;}var p=sparts(n);p[idx]=r.url;save('<p>'+p[0]+'|'+p[1]+'</p>',idx?'Carta completa salva':'Imagem do mosaico salva');});});};
+  document.getElementById('sc-up').onclick=function(){up(0,720);};
+  document.getElementById('sc-up2').onclick=function(){up(1,900);};
   var rm=document.getElementById('sc-rm');if(rm)rm.onclick=function(){save('<p>-</p>','Carta removida');};
   var rs=document.getElementById('sc-rs');if(rs)rs.onclick=function(){save(null,'Original restaurado');};}
 document.addEventListener('click',function(ev){if(!edOn)return;var c=ev.target.closest&&ev.target.closest('.stf-c');if(!c)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();staffDlg(c);},true);
